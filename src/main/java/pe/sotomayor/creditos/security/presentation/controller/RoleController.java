@@ -56,6 +56,9 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class RoleController {
 
+    private static final String ADMINISTRATOR = "authentication.authorities.![authority].containsAll("
+            + "T(pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission).authorities())";
+
     private final CreateRoleUseCase createRoleUseCase;
 
     private final UpdateRoleUseCase updateRoleUseCase;
@@ -81,7 +84,7 @@ public class RoleController {
      * @return rol creado
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('security:roles:write')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<RoleResponse> create(
             @Valid @RequestBody CreateRoleRequest request) {
 
@@ -113,7 +116,7 @@ public class RoleController {
      * @return rol actualizado
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('security:roles:write')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<RoleResponse> update(
             @PathVariable Long id,
             @Valid @RequestBody UpdateRoleRequest request) {
@@ -130,7 +133,7 @@ public class RoleController {
      * @return rol desactivado
      */
     @PatchMapping("/{id}/deactivate")
-    @PreAuthorize("hasAuthority('security:roles:write')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<RoleResponse> deactivate(
             @PathVariable Long id) {
 
@@ -152,8 +155,7 @@ public class RoleController {
      * @throws ConflictException         si se pierde el último administrador
      */
     @PutMapping("/{id}/permissions")
-    @PreAuthorize(
-            "hasAuthority('security:roles:manage-permissions')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<Set<String>> updatePermissions(
             @PathVariable Long id,
             @Valid @RequestBody UpdateRolePermissionsRequest request) {
@@ -169,8 +171,7 @@ public class RoleController {
      * @throws AccessDeniedException     si falta permiso de lectura
      */
     @GetMapping("/{id}/permissions")
-    @PreAuthorize(
-            "hasAuthority('security:roles:read')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<Set<String>> getPermissions(@PathVariable Long id) {
         return ResponseEntity.ok(getRolePermissionsUseCase.getById(id));
     }
@@ -182,8 +183,7 @@ public class RoleController {
      * @throws AccessDeniedException si falta permiso de lectura
      */
     @GetMapping("/permissions")
-    @PreAuthorize(
-            "hasAuthority('security:roles:read')")
+    @PreAuthorize(ADMINISTRATOR)
     public ResponseEntity<List<String>> permissionCatalog() {
         return ResponseEntity.ok(SecurityPermission.authorities().stream().sorted().toList());
     }

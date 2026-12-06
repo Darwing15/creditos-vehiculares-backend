@@ -3,6 +3,7 @@ package pe.sotomayor.creditos.customers.infrastructure.identity;
 import java.io.IOException;
 import java.net.http.HttpTimeoutException;
 import java.net.SocketTimeoutException;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,10 +41,30 @@ public class FactilizaIdentityLookupProvider implements IdentityLookupProvider {
         if (documentNumber == null
                 || !documentNumber.matches("[0-9]{8}"))
             throw IdentityLookupException.invalidResponse();
+        return lookupDocument("/dni/info/{dni}", documentNumber, data -> new IdentityData(
+                documentNumber,
+                text(data, "nombres"),
+                text(data, "apellido_paterno"),
+                text(data, "apellido_materno"),
+                "FACTILIZA"
+        ));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String lookupRuc(String ruc) {
+        if (ruc == null || !ruc.matches("[0-9]{11}"))
+            throw IdentityLookupException.invalidResponse();
+        return lookupDocument("/ruc/info/{ruc}", ruc, this::legalName);
+    }
+
+    private <T> T lookupDocument(String path, String number, Function<JsonNode, T> readData) {
         if (!properties.enabled())
             throw IdentityLookupException.disabled();
         try {
-            return client.get().uri("/dni/info/{dni}", documentNumber)
+            return client.get().uri(path, number)
                     .accept(MediaType.APPLICATION_JSON)
                     .headers(headers -> headers.setBearerAuth(properties.getToken()))
                     .exchange((request, response) -> {
@@ -54,7 +75,7 @@ public class FactilizaIdentityLookupProvider implements IdentityLookupProvider {
                         if (body.length > 65_536)
                             throw IdentityLookupException.invalidResponse();
 
-                        return parse(body, documentNumber);
+                        return readData.apply(parse(body, number));
                     });
         } catch (IdentityLookupException controlled) {
             throw controlled;
@@ -69,7 +90,7 @@ public class FactilizaIdentityLookupProvider implements IdentityLookupProvider {
         }
     }
 
-    private IdentityData parse(byte[] body, String requested) {
+    private JsonNode parse(byte[] body, String requested) {
         try {
             JsonNode root = mapper.readTree(body);
 
@@ -91,16 +112,21 @@ public class FactilizaIdentityLookupProvider implements IdentityLookupProvider {
             if (!requested.equals(number))
                 throw IdentityLookupException.invalidResponse();
 
-            return new IdentityData(
-                    number,
-                    text(data, "nombres"),
-                    text(data, "apellido_paterno"),
-                    text(data, "apellido_materno"),
-                    "FACTILIZA"
-            );
+            return data;
         } catch (IOException failure) {
             throw IdentityLookupException.invalidResponse();
         }
+    }
+
+    private String legalName(JsonNode data) {
+        String value = text(data, "nombre_o_razon_social");
+        if (value == null || value.codePoints().anyMatch(Character::isISOControl))
+            throw IdentityLookupException.invalidResponse();
+
+        String name = value.strip();
+        if (name.isEmpty() || name.length() > 180)
+            throw IdentityLookupException.invalidResponse();
+        return name;
     }
 
     private String text(JsonNode node, String field) {
@@ -122,7 +148,7 @@ public class FactilizaIdentityLookupProvider implements IdentityLookupProvider {
             throw IdentityLookupException.rateLimited();
         if (status == 408 || status == 504)
             throw IdentityLookupException.timeout();
-        /* El 400 documentado es generico: no demuestra que un DNI no exista ni que se agoto saldo. */
+        /* El 400 documentado es generico: no demuestra que un documento no exista ni que se agoto saldo. */
         if (status == 400 || status == 401 || status == 402 || status == 403 || status >= 500)
             throw IdentityLookupException.unavailable();
 

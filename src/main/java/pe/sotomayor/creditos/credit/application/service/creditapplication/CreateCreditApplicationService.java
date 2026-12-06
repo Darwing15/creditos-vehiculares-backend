@@ -17,6 +17,8 @@ import pe.sotomayor.creditos.credit.domain.model.entity.CreditApplication;
 
 import pe.sotomayor.creditos.credit.domain.repository.CreditApplicationRepository;
 
+import pe.sotomayor.creditos.credit.application.policy.CreditInstallmentLimit;
+
 import pe.sotomayor.creditos.credit.domain.service.CreditCalculator;
 
 import pe.sotomayor.creditos.credit.domain.service.creditapplication.CreditApplicationCodeGenerator;
@@ -51,6 +53,9 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class CreateCreditApplicationService
         implements CreateCreditApplicationUseCase {
+
+    private final CreditInstallmentLimit
+            installmentLimit;
 
     private final CreditApplicationRepository
             creditApplicationRepository;
@@ -134,6 +139,7 @@ public class CreateCreditApplicationService
                     "Vehicle price must match the current inventory reference price");
         }
 
+        installmentLimit.validate(request.installmentCount());
         BigDecimal price = vehicle.getReferencePrice();
 
         BigDecimal financed =

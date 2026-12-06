@@ -74,7 +74,23 @@ public enum SecurityPermission {
     /**
      * Aprueba, rechaza o cancela solicitudes de su sucursal.
      */
-    CREDIT_APPLICATIONS_RESOLVE("credit-applications:resolve");
+    CREDIT_APPLICATIONS_RESOLVE("credit-applications:resolve"),
+
+    CASH_READ("cash:read"),
+
+    CASH_WRITE("cash:write"),
+
+    /** Permite consultar la cartera de la sucursal. */
+    PAYMENTS_READ("payments:read"),
+
+    /** Permite registrar pagos de cuotas de la sucursal. */
+    PAYMENTS_WRITE("payments:write"),
+
+    /** Consulta la configuración global. */
+    SETTINGS_READ("settings:read"),
+
+    /** Edita la configuración global. */
+    SETTINGS_WRITE("settings:write");
 
     /**
      * Código persistido y comparado literalmente al evaluar una autorización.

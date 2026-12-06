@@ -147,7 +147,8 @@ public final class InitialAdminBootstrap {
         }
     }
 
-    private static void requireEmptyApplicationData(Connection connection) throws SQLException {
+    /** Admite las filas iniciales de V10 y las series sin versión activa de V12 al reanudar. */
+    static void requireEmptyApplicationData(Connection connection) throws SQLException {
         try (Statement names = connection.createStatement(); ResultSet tables = names.executeQuery("""
                 SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
@@ -156,9 +157,17 @@ public final class InitialAdminBootstrap {
                 """)) {
             while (tables.next()) {
                 try (Statement check = connection.createStatement()) {
-                    String table = check.enquoteIdentifier(tables.getString(1), true) + "."
-                            + check.enquoteIdentifier(tables.getString(2), true);
-                    try (ResultSet row = check.executeQuery("SELECT EXISTS (SELECT 1 FROM " + table + ")")) {
+                    String schema = tables.getString(1);
+                    String tableName = tables.getString(2);
+                    String table = check.enquoteIdentifier(schema, true) + "."
+                            + check.enquoteIdentifier(tableName, true);
+                    String condition = "public".equals(schema) ? switch (tableName) {
+                        case "company_settings", "credit_policy_settings" ->
+                                " WHERE version <> 0 OR updated_at IS NOT NULL OR updated_by IS NOT NULL";
+                        case "contract_template_series" -> " WHERE active_version IS NOT NULL";
+                        default -> "";
+                    } : "";
+                    try (ResultSet row = check.executeQuery("SELECT EXISTS (SELECT 1 FROM " + table + condition + ")")) {
                         if (!row.next() || row.getBoolean(1))
                             throw new IllegalStateException("La base contiene datos.");
                     }

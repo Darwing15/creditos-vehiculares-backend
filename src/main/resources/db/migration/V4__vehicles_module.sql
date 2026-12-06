@@ -52,89 +52,83 @@ CREATE TABLE vehicles (
      Primary key
     -----------------------------------------------------*/
 
-    id BIGSERIAL,
+    id                  BIGSERIAL,
 
 
     /*-----------------------------------------------------
      Public identifier
     -----------------------------------------------------*/
 
-    vehicle_code UUID NOT NULL,
+    vehicle_code        UUID NOT NULL,
 
 
     /*-----------------------------------------------------
      General information
     -----------------------------------------------------*/
 
-    vehicle_type VARCHAR(50) NOT NULL,
+    vehicle_type        VARCHAR(50) NOT NULL,
 
-    brand VARCHAR(100) NOT NULL,
+    brand               VARCHAR(100) NOT NULL,
 
-    model VARCHAR(150) NOT NULL,
+    model               VARCHAR(150) NOT NULL,
 
-    manufacturing_year INTEGER NOT NULL,
+    manufacturing_year  INTEGER NOT NULL,
 
-    color VARCHAR(50) NOT NULL,
+    color               VARCHAR(50) NOT NULL,
 
 
     /*-----------------------------------------------------
      Physical and legal identifiers
     -----------------------------------------------------*/
 
-    chassis_number VARCHAR(100) NOT NULL,
+    chassis_number      VARCHAR(100) NOT NULL,
 
-    engine_number VARCHAR(100) NOT NULL,
+    engine_number       VARCHAR(100) NOT NULL,
 
-    dua_number VARCHAR(50),
+    dua_number          VARCHAR(50),
 
 
     /*-----------------------------------------------------
      Commercial information
     -----------------------------------------------------*/
 
-    reference_price NUMERIC(12,2) NOT NULL,
+    reference_price     NUMERIC(12,2) NOT NULL,
 
 
     /*-----------------------------------------------------
      Relationships
     -----------------------------------------------------*/
 
-    branch_id BIGINT NOT NULL,
+    branch_id           BIGINT NOT NULL,
 
 
     /*-----------------------------------------------------
      Operational status
     -----------------------------------------------------*/
 
-    status vehicle_status
-        NOT NULL
-        DEFAULT 'AVAILABLE',
+    status              vehicle_status NOT NULL DEFAULT 'AVAILABLE',
 
 
     /*-----------------------------------------------------
      Audit
     -----------------------------------------------------*/
 
-    created_by BIGINT,
+    created_by          BIGINT,
 
-    updated_by BIGINT,
+    updated_by          BIGINT,
 
-    created_at TIMESTAMPTZ
-        NOT NULL
-        DEFAULT CURRENT_TIMESTAMP,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    updated_at TIMESTAMPTZ,
+    updated_at          TIMESTAMPTZ,
 
 
     /*-----------------------------------------------------
      Soft delete
     -----------------------------------------------------*/
 
-    deleted_at TIMESTAMPTZ,
+    deleted_at          TIMESTAMPTZ,
 
-    is_deleted BOOLEAN
-        NOT NULL
-        DEFAULT FALSE,
+    is_deleted          BOOLEAN NOT NULL DEFAULT FALSE,
 
 
     /*-----------------------------------------------------

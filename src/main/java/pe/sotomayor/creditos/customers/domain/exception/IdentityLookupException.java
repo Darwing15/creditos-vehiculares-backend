@@ -23,7 +23,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_LOOKUP_DISABLED,
                 HttpStatus.SERVICE_UNAVAILABLE,
-                "La consulta de DNI no está habilitada.");
+                "La consulta de documentos no está habilitada.");
     }
 
     /**
@@ -33,7 +33,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE,
                 HttpStatus.SERVICE_UNAVAILABLE,
-                "No se pudo consultar el DNI en este momento.");
+                "No se pudo consultar el documento en este momento.");
     }
 
     /**
@@ -43,7 +43,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_PROVIDER_TIMEOUT,
                 HttpStatus.GATEWAY_TIMEOUT,
-                "La consulta de DNI tardó demasiado.");
+                "La consulta del documento tardó demasiado.");
     }
 
     /**
@@ -63,7 +63,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_NOT_FOUND,
                 HttpStatus.NOT_FOUND,
-                "No se encontraron datos para este DNI.");
+                "No se encontraron datos para el documento consultado.");
     }
 
     /**
@@ -73,7 +73,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_QUOTA_EXHAUSTED,
                 HttpStatus.SERVICE_UNAVAILABLE,
-                "Se alcanzó el límite configurado de consultas de DNI.");
+                "Se alcanzó el límite configurado de consultas de documentos.");
     }
 
     /**
@@ -83,7 +83,7 @@ public final class IdentityLookupException extends BusinessException {
         return new IdentityLookupException(
                 ErrorCode.IDENTITY_RATE_LIMITED,
                 HttpStatus.TOO_MANY_REQUESTS,
-                "Espera un momento antes de volver a consultar el DNI.");
+                "Espera un momento antes de volver a consultar el documento.");
     }
 }
 

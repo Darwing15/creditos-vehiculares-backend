@@ -49,77 +49,77 @@ CREATE TABLE credits (
      Primary key
     -----------------------------------------------------*/
 
-    id BIGSERIAL,
+    id                          BIGSERIAL,
 
     /*-----------------------------------------------------
      Public and business identifiers
     -----------------------------------------------------*/
 
-    credit_code UUID NOT NULL,
+    credit_code                 UUID NOT NULL,
 
-    credit_number VARCHAR(20) NOT NULL,
+    credit_number               VARCHAR(20) NOT NULL,
 
     /*-----------------------------------------------------
      Financial conditions
     -----------------------------------------------------*/
 
-    currency VARCHAR(3) NOT NULL,
+    currency                    VARCHAR(3) NOT NULL,
 
-    vehicle_price NUMERIC(12,2) NOT NULL,
+    vehicle_price               NUMERIC(12,2) NOT NULL,
 
-    down_payment NUMERIC(12,2) NOT NULL,
+    down_payment                NUMERIC(12,2) NOT NULL,
 
-    financed_amount NUMERIC(12,2) NOT NULL,
+    financed_amount             NUMERIC(12,2) NOT NULL,
 
-    compensatory_interest_rate NUMERIC(5,2) NOT NULL,
+    compensatory_interest_rate  NUMERIC(5,2) NOT NULL,
 
-    moratory_interest_rate NUMERIC(5,2) NOT NULL,
+    moratory_interest_rate      NUMERIC(5,2) NOT NULL,
 
-    installment_count INTEGER NOT NULL,
+    installment_count           INTEGER NOT NULL,
 
-    contract_signed_at TIMESTAMPTZ NOT NULL,
+    contract_signed_at          TIMESTAMPTZ NOT NULL,
 
 
     /*-----------------------------------------------------
      Relationships
     -----------------------------------------------------*/
 
-    credit_application_id BIGINT NOT NULL,
+    credit_application_id       BIGINT NOT NULL,
 
-    customer_id BIGINT NOT NULL,
+    customer_id                 BIGINT NOT NULL,
 
-    vehicle_id BIGINT NOT NULL,
+    vehicle_id                  BIGINT NOT NULL,
 
-    branch_id BIGINT NOT NULL,
+    branch_id                   BIGINT NOT NULL,
 
 
     /*-----------------------------------------------------
      Financial lifecycle
     -----------------------------------------------------*/
 
-    status credit_status NOT NULL DEFAULT 'ACTIVE',
+    status                      credit_status NOT NULL DEFAULT 'ACTIVE',
 
 
     /*-----------------------------------------------------
      Audit
     -----------------------------------------------------*/
 
-    created_by BIGINT,
+    created_by                  BIGINT,
 
-    updated_by BIGINT,
+    updated_by                  BIGINT,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    updated_at TIMESTAMPTZ,
+    updated_at                  TIMESTAMPTZ,
 
 
     /*-----------------------------------------------------
      Soft delete
     -----------------------------------------------------*/
 
-    deleted_at TIMESTAMPTZ,
+    deleted_at                  TIMESTAMPTZ,
 
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted                  BOOLEAN NOT NULL DEFAULT FALSE,
 
 
     /*-----------------------------------------------------

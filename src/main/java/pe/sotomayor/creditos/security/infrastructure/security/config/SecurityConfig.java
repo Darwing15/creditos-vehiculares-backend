@@ -10,6 +10,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -73,14 +76,14 @@ public class SecurityConfig {
     }
 
     /**
-     * Define los orígenes y cabeceras admitidos para llamadas de navegador a la API.
+     * Define los origenes y cabeceras admitidos para llamadas de navegador a la API.
      *
-     * <p>Las cookies no participan en este contrato; Authorization Bearer se envía
-     * explícitamente. maxAge solo cachea preflight, no prolonga los tokens.</p>
+     * <p>Las cookies no participan en este contrato; Authorization Bearer se envia
+     * explicitamente. maxAge solo cachea preflight, no prolonga los tokens.</p>
      *
-     * @param allowedOrigins lista de orígenes explícitos separados por comas
-     * @return política CORS restringida a las rutas /api
-     * @throws IllegalStateException si no hay orígenes o contienen comodín/origen null
+     * @param allowedOrigins lista de origenes explicitos separados por comas
+     * @return politica CORS restringida a las rutas /api
+     * @throws IllegalStateException si no hay origenes o contienen comodin/origen null
      */
     @Bean
     public UrlBasedCorsConfigurationSource corsConfigurationSource(
@@ -151,13 +154,29 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated();
                     auth.requestMatchers(HttpMethod.POST,
-                                    "/api/auth/change-password", "/api/auth/logout-all", "/api/auth/renew")
+                                    "/api/auth/change-password",
+                                    "/api/auth/logout-all", "/api/auth/renew")
                             .authenticated();
                     if (docsEnabled) {
                         auth.requestMatchers("/v3/api-docs/**",
                                 "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     }
                     auth.requestMatchers("/api/security/**").authenticated();
+                    auth.requestMatchers(HttpMethod.GET, "/api/settings/credit-limits")
+                            .hasAuthority("credit-applications:create");
+                    auth.requestMatchers(HttpMethod.GET, "/api/settings/company",
+                                    "/api/settings/credit-policy", "/api/settings/integrations")
+                            .hasAuthority("settings:read");
+                    auth.requestMatchers(HttpMethod.PUT, "/api/settings/company",
+                                    "/api/settings/credit-policy")
+                            .hasAuthority("settings:write");
+                    auth.requestMatchers(HttpMethod.GET, "/api/settings/contract-templates/{type}",
+                                    "/api/settings/contract-templates/{type}/{version}/preview")
+                            .hasAuthority("settings:read");
+                    auth.requestMatchers(HttpMethod.POST, "/api/settings/contract-templates/{type}")
+                            .hasAuthority("settings:write");
+                    auth.requestMatchers(HttpMethod.PUT, "/api/settings/contract-templates/{type}/{version}/activation")
+                            .hasAuthority("settings:write");
                     auth.requestMatchers(HttpMethod.GET, "/api/customers",
                                     "/api/customers/page", "/api/customers/{code}")
                             .hasAuthority("customers:read");
@@ -176,16 +195,63 @@ public class SecurityConfig {
                             .hasAuthority("vehicles:write");
                     auth.requestMatchers(HttpMethod.GET, "/api/credit-applications",
                                     "/api/credit-applications/page",
-                                    "/api/credit-applications/{applicationCode}")
+                                    "/api/credit-applications/{applicationCode}",
+                                    "/api/credit-applications/{applicationCode}/resolver",
+                                    "/api/credit-applications/{applicationCode}/schedule-preview",
+                                    "/api/credit-applications/{applicationCode}/formalized-credit")
                             .hasAuthority("credit-applications:read");
                     auth.requestMatchers(HttpMethod.POST, "/api/credit-applications",
                                     "/api/credit-applications/simulations")
                             .hasAuthority("credit-applications:create");
+                    auth.requestMatchers(HttpMethod.POST,
+                                    "/api/credit-applications/{applicationCode}/formalized-credit")
+                            .hasAuthority("credit-applications:resolve");
+
+                    var creditDocumentsRead = AuthorizationManagers.<RequestAuthorizationContext>allOf(
+                            AuthorityAuthorizationManager.hasAuthority("credit-applications:read"),
+                            AuthorityAuthorizationManager.hasAuthority("customers:read"),
+                            AuthorityAuthorizationManager.hasAuthority("vehicles:read"));
+                    var creditDocumentsWrite = AuthorizationManagers.allOf(creditDocumentsRead,
+                            AuthorityAuthorizationManager.hasAuthority("credit-applications:resolve"));
+                    auth.requestMatchers(HttpMethod.GET, "/api/credits/{creditCode}/billing-preview",
+                                    "/api/credit-applications/{applicationCode}/contracts",
+                                    "/api/credit-applications/{applicationCode}/contracts/issues/{issueCode}/{type}/pdf")
+                            .access(creditDocumentsRead);
+                    auth.requestMatchers(HttpMethod.POST, "/api/credits/{creditCode}/billing-preview/buyer-lookups")
+                            .access(creditDocumentsRead);
+                    auth.requestMatchers(HttpMethod.PUT, "/api/credits/{creditCode}/billing-draft")
+                            .access(creditDocumentsWrite);
+                    auth.requestMatchers(HttpMethod.POST, "/api/credit-applications/{applicationCode}/contracts/issues")
+                            .access(creditDocumentsWrite);
+                    auth.requestMatchers(HttpMethod.PUT,
+                                    "/api/credit-applications/{applicationCode}/contracts/issues/{issueCode}/{type}/signed")
+                            .access(creditDocumentsWrite);
                     auth.requestMatchers(HttpMethod.PATCH,
                                     "/api/credit-applications/{applicationCode}/approve",
                                     "/api/credit-applications/{applicationCode}/reject",
                                     "/api/credit-applications/{applicationCode}/cancel")
                             .hasAuthority("credit-applications:resolve");
+                    auth.requestMatchers(HttpMethod.GET, "/api/cash", "/api/cash/sessions/{id}/movements")
+                            .hasAuthority("cash:read");
+                    auth.requestMatchers(HttpMethod.POST, "/api/cash/sessions",
+                                    "/api/cash/sessions/{id}/movements", "/api/cash/sessions/{id}/close")
+                            .hasAuthority("cash:write");
+                    auth.requestMatchers(HttpMethod.GET, "/api/dashboard")
+                            .hasAnyAuthority("credit-applications:read", "payments:read");
+                    auth.requestMatchers(HttpMethod.GET, "/api/dashboard/payments")
+                            .hasAuthority("payments:read");
+                    auth.requestMatchers(HttpMethod.GET,
+                                    "/api/reports/PLACEMENTS", "/api/reports/PLACEMENTS/export",
+                                    "/api/reports/ADVISORS", "/api/reports/ADVISORS/export")
+                            .hasAuthority("credit-applications:read");
+                    auth.requestMatchers(HttpMethod.GET, "/api/reports/ARREARS",
+                                    "/api/reports/ARREARS/export")
+                            .hasAuthority("payments:read");
+                    auth.requestMatchers(HttpMethod.GET, "/api/collections")
+                            .hasAuthority("payments:read");
+                    auth.requestMatchers(HttpMethod.POST,
+                                    "/api/collections/{creditCode}/installments/{number}/payments")
+                            .hasAuthority("payments:write");
                     auth.anyRequest().denyAll();
                 })
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

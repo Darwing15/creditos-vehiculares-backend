@@ -29,6 +29,16 @@ import java.util.Optional;
 public interface UserRepository extends BaseRepository<User> {
 
     /**
+     * Consulta solo el nombre actual de un usuario no eliminado, aunque esté inactivo.
+     * El llamador debe comprobar previamente el acceso al recurso que referencia al usuario.
+     *
+     * @param id identificador interno del usuario
+     * @return nombre visible o vacío cuando el usuario no está disponible
+     */
+    @Query("select u.fullName from User u where u.id = :id and u.deleted = false")
+    Optional<String> findVisibleNameById(@Param("id") Long id);
+
+    /**
      * Busca un usuario por su correo electronico.
      *
      * @param email correo electronico del usuario

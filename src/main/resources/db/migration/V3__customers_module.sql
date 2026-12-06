@@ -25,92 +25,88 @@ CREATE TABLE customers (
      Primary key
     -----------------------------------------------------*/
 
-    id BIGSERIAL,
+    id                  BIGSERIAL,
 
 
     /*-----------------------------------------------------
      Public identifier
     -----------------------------------------------------*/
 
-    customer_code UUID NOT NULL,
+    customer_code       UUID NOT NULL,
 
 
     /*-----------------------------------------------------
      Identity information
     -----------------------------------------------------*/
 
-    full_name VARCHAR(150) NOT NULL,
+    full_name           VARCHAR(150) NOT NULL,
 
-    document_type VARCHAR(10) NOT NULL,
+    document_type       VARCHAR(10) NOT NULL,
 
-    document_number VARCHAR(20) NOT NULL,
+    document_number     VARCHAR(20) NOT NULL,
 
 
     /*-----------------------------------------------------
      Contact information
     -----------------------------------------------------*/
 
-    phone VARCHAR(20),
+    phone               VARCHAR(20),
 
-    email VARCHAR(120),
+    email               VARCHAR(120),
 
 
     /*-----------------------------------------------------
      Economic information
     -----------------------------------------------------*/
 
-    occupation VARCHAR(150),
+    occupation          VARCHAR(150),
 
-    monthly_income NUMERIC(12,2),
+    monthly_income      NUMERIC(12,2),
 
 
     /*-----------------------------------------------------
      Residence information
     -----------------------------------------------------*/
 
-    address VARCHAR(255),
+    address             VARCHAR(255),
 
-    map_reference VARCHAR(255),
+    map_reference       VARCHAR(255),
 
 
     /*-----------------------------------------------------
      Relationships
     -----------------------------------------------------*/
 
-    branch_id BIGINT NOT NULL,
+    branch_id           BIGINT NOT NULL,
 
 
     /*-----------------------------------------------------
      Operational status
     -----------------------------------------------------*/
 
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
 
 
     /*-----------------------------------------------------
      Audit
     -----------------------------------------------------*/
 
-    created_by BIGINT,
+    created_by          BIGINT,
 
-    updated_by BIGINT,
+    updated_by          BIGINT,
 
-    created_at TIMESTAMPTZ
-        NOT NULL
-        DEFAULT CURRENT_TIMESTAMP,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    updated_at TIMESTAMPTZ,
+    updated_at          TIMESTAMPTZ,
 
 
     /*-----------------------------------------------------
      Soft delete
     -----------------------------------------------------*/
 
-    deleted_at TIMESTAMPTZ,
+    deleted_at          TIMESTAMPTZ,
 
-    is_deleted BOOLEAN
-        NOT NULL
-        DEFAULT FALSE,
+    is_deleted          BOOLEAN NOT NULL DEFAULT FALSE,
 
 
     /*-----------------------------------------------------

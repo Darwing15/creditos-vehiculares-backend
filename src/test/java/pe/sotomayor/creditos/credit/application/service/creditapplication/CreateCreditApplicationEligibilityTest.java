@@ -19,6 +19,7 @@ import pe.sotomayor.creditos.credit.application.mapper.creditapplication.CreditA
 
 import pe.sotomayor.creditos.credit.domain.model.enumeration.FinancingCurrency;
 import pe.sotomayor.creditos.credit.domain.repository.CreditApplicationRepository;
+import pe.sotomayor.creditos.credit.application.policy.CreditInstallmentLimit;
 import pe.sotomayor.creditos.credit.domain.service.CreditCalculator;
 import pe.sotomayor.creditos.credit.domain.service.creditapplication.CreditApplicationCodeGenerator;
 import pe.sotomayor.creditos.credit.domain.service.creditapplication.CreditApplicationNumberGenerator;
@@ -79,6 +80,9 @@ class CreateCreditApplicationEligibilityTest {
 
     @Mock
     CurrentBranchProvider branch;
+
+    @Mock
+    private CreditInstallmentLimit installmentLimit;
 
     @InjectMocks
     CreateCreditApplicationService service;

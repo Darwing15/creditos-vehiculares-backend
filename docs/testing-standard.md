@@ -94,12 +94,13 @@ void shouldAuthenticateUserWhenCredentialsAreValid() {
 No mezclaremos preparación con validaciones.
 
 ## 6. Herramientas
-Utilizaremos únicamente:
+Herramientas del backend:
 * JUnit 5
 * Mockito
 * AssertJ (estándar para todas las aserciones)
 * Spring Boot Test
 * MockMvc
+* Testcontainers con PostgreSQL para persistencia, migraciones y concurrencia
 
 Todas las aserciones deberán realizarse mediante AssertJ.  
 No se utilizarán las aserciones de JUnit (`assertEquals`, `assertTrue`, `assertThrows`, etc.), con el fin de mantener un estilo uniforme y aprovechar la mayor expresividad de AssertJ.
@@ -313,6 +314,8 @@ Ejemplo:
 Este principio evita pruebas duplicadas, reduce el acoplamiento entre componentes y mantiene alineadas las pruebas con la arquitectura del sistema.
 
 ## 14. Pruebas de integración
+
+Las pruebas de persistencia ejecutan las migraciones Flyway sobre PostgreSQL aislado con Testcontainers. Usa `@SpringBootTest` cuando el escenario necesite el contexto completo y transacciones entre módulos. Las pruebas de repositorio pueden usar un contexto acotado con la misma base de datos de prueba.
 Utilizar:
 ```java
 @SpringBootTest
@@ -604,3 +607,11 @@ Las pruebas del caso de uso cubren caché vigente/vencida, proveedor deshabilita
 Las consultas nativas y reservas atómicas se verifican mediante PostgreSQL en Testcontainers: upsert, auditoría, instantes bajo zona Lima, concurrencia, rollback de reservas parciales y cambio de mes. No se utiliza la base de desarrollo.
 
 Un navegador con API simulada verifica la interfaz y sus fallos controlados; no es una prueba end to end contra Factiliza real. La disponibilidad externa y la integración operacional se verifican por separado mediante consultas autorizadas. La evidencia de entrega registra el conteo de pruebas por fecha, sin convertirlo en una regla permanente de este estándar.
+
+## 22 Verificación de módulos operativos
+
+- Formalización. Comprueba unicidad por solicitud, alcance de sucursal, rollback de crédito, cuotas e inventario, y contrato ISO de firma y vencimientos.
+- Cobranza y Caja. Cubre abonos concurrentes, reintentos, liquidación, reversión del abono cuando falla Caja y rechazo del cierre ante movimientos nuevos.
+- Configuración y reportes. Cubre versiones obsoletas, permisos, alcance de sucursal y máximo de cuotas. Para reportes, comprueba los límites del día comercial, el saldo al corte y los formatos de exportación.
+
+Ejecuta `mvn clean test` en el backend con Docker disponible para persistencia. En el frontend, ejecuta `npm ci`, `npm run check` y `npm run test:browser` con Chromium. Las pruebas de navegador usan una API simulada. Registra el resultado de cada ejecución en la evidencia de entrega.

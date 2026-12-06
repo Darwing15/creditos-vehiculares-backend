@@ -16,7 +16,6 @@ import pe.sotomayor.creditos.security.application.mapper.role.RoleMapper;
 import pe.sotomayor.creditos.security.application.usecase.role.UpdateRoleUseCase;
 
 import pe.sotomayor.creditos.security.domain.model.entity.Role;
-import pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission;
 import pe.sotomayor.creditos.security.domain.repository.RoleRepository;
 
 import pe.sotomayor.creditos.security.infrastructure.security.service.SecurityWriteGate;
@@ -64,7 +63,7 @@ public class UpdateRoleService implements UpdateRoleUseCase {
     @PreAuthorize("hasAuthority('security:roles:write')")
     public RoleResponse update(Long id, UpdateRoleRequest request) {
 
-        var actor = securityWriteGate.begin(SecurityPermission.ROLES_WRITE);
+        var actor = securityWriteGate.beginRoleAdministration();
 
         Role role = roleRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException(

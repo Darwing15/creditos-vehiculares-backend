@@ -123,6 +123,12 @@ public enum ErrorCode {
 
     CREDIT_APPLICATION_UNFEASIBLE_INSTALLMENTS,
 
+    CREDIT_APPLICATION_PREVIEW_REQUIRES_APPROVAL,
+
+    CREDIT_APPLICATION_ALREADY_FORMALIZED,
+
+    CREDIT_FORMALIZATION_INVALID_DATES,
+
     CREDIT_APPLICATION_NOT_FOUND,
 
     // Credit
@@ -156,6 +162,12 @@ public enum ErrorCode {
     PAYMENT_NOT_FOUND,
 
     PAYMENT_ALREADY_APPLIED,
+    PAYMENT_INVALID_AMOUNT,
+    PAYMENT_EXCEEDS_BALANCE,
+    PAYMENT_INSTALLMENT_NOT_DUE,
+    PAYMENT_METHOD_INVALID,
+    PAYMENT_REQUEST_CONFLICT,
+    PAYMENT_CASH_SESSION_REQUIRED,
 
     // ==========================================================
     // CASH
@@ -163,11 +175,25 @@ public enum ErrorCode {
 
     CASH_TRANSACTION_NOT_FOUND,
 
+    CASH_SESSION_NOT_FOUND,
+
+    CASH_SESSION_ALREADY_OPEN,
+
+    CASH_SESSION_CLOSED,
+
+    CASH_INSUFFICIENT_BALANCE,
+
+    CASH_REQUEST_CONFLICT,
+
+    CASH_MOVEMENTS_CHANGED,
+
     // ==========================================================
     // GENERALES
     // ==========================================================
 
     VALIDATION_ERROR,
+    /** El conjunto filtrado supera el límite de filas de una exportación. */
+    REPORT_EXPORT_LIMIT_EXCEEDED,
 
     RESOURCE_NOT_FOUND,
 
@@ -181,6 +207,15 @@ public enum ErrorCode {
      * La escritura no pudo confirmarse porque otra transaccion modifico el registro.
      */
     CONCURRENT_MODIFICATION,
+
+    CONTRACT_TEMPLATE_INVALID,
+    CONTRACT_TEMPLATE_PREVIEW_UNAVAILABLE,
+    CREDIT_CONTRACT_UNAVAILABLE,
+    CREDIT_CONTRACT_DATES_INVALID,
+    CREDIT_CONTRACT_FIELDS_INVALID,
+    CREDIT_CONTRACT_SIGNATURE_INVALID,
+    CREDIT_CONTRACT_PDF_INVALID,
+    CREDIT_CONTRACT_ALREADY_ARCHIVED,
 
     /**
      * Una restriccion persistente impide completar la operacion con los datos recibidos.

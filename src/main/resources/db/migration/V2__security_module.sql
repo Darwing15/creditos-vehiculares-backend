@@ -219,27 +219,27 @@ WHERE is_deleted = FALSE;
 -- ==========================================================
 
 CREATE TABLE users (
-    id BIGSERIAL,
+    id                  BIGSERIAL,
 
-    full_name VARCHAR(150) NOT NULL,
-    email VARCHAR(120) NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    token_version BIGINT NOT NULL DEFAULT 1 CHECK (token_version >= 1),
+    full_name           VARCHAR(150) NOT NULL,
+    email               VARCHAR(120) NOT NULL,
+    password            VARCHAR(255) NOT NULL,
+    token_version       BIGINT NOT NULL DEFAULT 1 CHECK (token_version >= 1),
 
-    role_id BIGINT NOT NULL,
-    branch_id BIGINT NOT NULL,
+    role_id             BIGINT NOT NULL,
+    branch_id           BIGINT NOT NULL,
 
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
 
-    created_by BIGINT,
-    updated_by BIGINT,
+    created_by          BIGINT,
+    updated_by          BIGINT,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    deleted_at TIMESTAMPTZ,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    row_version BIGINT NOT NULL DEFAULT 0 CHECK (row_version >= 0),
+    deleted_at          TIMESTAMPTZ,
+    is_deleted          BOOLEAN NOT NULL DEFAULT FALSE,
+    row_version         BIGINT NOT NULL DEFAULT 0 CHECK (row_version >= 0),
 
     CONSTRAINT pk_users
         PRIMARY KEY (id),
@@ -385,8 +385,8 @@ COMMENT ON INDEX uk_users_email_normalized IS
 -- ==========================================================
 
 CREATE TABLE role_permissions (
-    role_id BIGINT NOT NULL,
-    permission VARCHAR(100) NOT NULL,
+    role_id         BIGINT NOT NULL,
+    permission      VARCHAR(100) NOT NULL,
 
     CONSTRAINT pk_role_permissions PRIMARY KEY (role_id, permission),
 
@@ -394,7 +394,7 @@ CREATE TABLE role_permissions (
         FOREIGN KEY (role_id) REFERENCES roles(id),
 
     -- Mantener sincronizado con SecurityPermission.
-    -- Ampliar el catálogo exige una nueva migración cuando exista una BD estable.
+    -- Ampliar el catalogo exige una nueva migracion cuando exista una BD estable.
     CONSTRAINT chk_role_permissions_catalog CHECK (permission IN (
         'security:users:read',
         'security:users:write',
@@ -410,7 +410,13 @@ CREATE TABLE role_permissions (
         'vehicles:write',
         'credit-applications:read',
         'credit-applications:create',
-        'credit-applications:resolve'
+        'credit-applications:resolve',
+        'cash:read',
+        'cash:write',
+        'payments:read',
+        'payments:write',
+        'settings:read',
+        'settings:write'
     ))
 );
 
@@ -431,7 +437,7 @@ COMMENT ON COLUMN role_permissions.permission IS
 -- ==========================================================
 
 CREATE TABLE security_admin_guard (
-    singleton SMALLINT NOT NULL,
+    singleton   SMALLINT NOT NULL,
 
     CONSTRAINT pk_security_admin_guard PRIMARY KEY (singleton),
     CONSTRAINT chk_security_admin_guard_singleton CHECK (singleton = 1)

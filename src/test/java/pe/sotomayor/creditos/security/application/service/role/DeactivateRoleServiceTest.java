@@ -37,8 +37,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import static pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission.ROLES_WRITE;
-
 @ExtendWith(MockitoExtension.class)
 class DeactivateRoleServiceTest {
 
@@ -59,9 +57,11 @@ class DeactivateRoleServiceTest {
 
     @Test
     void shouldDeactivateRoleWhenDataIsValid() throws Exception {
+
         /* Arrange */
+
         Role entity = createRole();
-        when(gate.begin(ROLES_WRITE)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roleRepository.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(entity));
         when(users.existsByRoleId(2L)).thenReturn(false);
         RoleResponse expected = createResponse();
@@ -69,13 +69,15 @@ class DeactivateRoleServiceTest {
         when(roleMapper.toResponse(entity)).thenReturn(expected);
 
         /* Act */
+
         RoleResponse result = service.deactivate(2L);
 
         /* Assert */
+
         assertThat(result).isEqualTo(expected);
         assertThat(entity.getDeleted()).isTrue();
         assertThat(entity.getDeletedAt()).isNotNull();
-        verify(gate).begin(ROLES_WRITE);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).findByIdAndDeletedFalse(2L);
         verify(users).existsByRoleId(2L);
         verify(roleRepository).saveAndFlush(entity);
@@ -86,31 +88,41 @@ class DeactivateRoleServiceTest {
 
     @Test
     void shouldStopBeforeReadingDataWhenWriteGateDeniesAccess() throws Exception {
+
         /* Arrange */
-        when(gate.begin(ROLES_WRITE)).thenThrow(new AccessDeniedException("denied"));
+
+        when(gate.beginRoleAdministration())
+                .thenThrow(new AccessDeniedException("denied"));
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.deactivate(2L));
 
         /* Assert */
+
         assertThat(thrown).isInstanceOf(AccessDeniedException.class);
-        verify(gate).begin(ROLES_WRITE);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roleRepository, roleMapper, users);
         verifyNoMoreInteractions(roleRepository, roleMapper, gate, users);
     }
 
     @Test
     void shouldThrowNotFoundWhenRoleDoesNotExist() throws Exception {
+
         /* Arrange */
-        when(gate.begin(ROLES_WRITE)).thenReturn(createContext());
+
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roleRepository.findByIdAndDeletedFalse(2L)).thenReturn(Optional.empty());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.deactivate(2L));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ResourceNotFoundException.class).extracting("errorCode").isEqualTo(ErrorCode.ROLE_NOT_FOUND);
-        verify(gate).begin(ROLES_WRITE);
+
+        assertThat(thrown).isInstanceOf(ResourceNotFoundException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.ROLE_NOT_FOUND);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).findByIdAndDeletedFalse(2L);
         verifyNoInteractions(roleMapper, users);
         verifyNoMoreInteractions(roleRepository, roleMapper, gate, users);
@@ -118,18 +130,23 @@ class DeactivateRoleServiceTest {
 
     @Test
     void shouldRejectDeactivationWhenUsersRemainAssigned() throws Exception {
+
         /* Arrange */
+
         Role entity = createRole();
-        when(gate.begin(ROLES_WRITE)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roleRepository.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(entity));
         when(users.existsByRoleId(2L)).thenReturn(true);
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.deactivate(2L));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ConflictException.class).extracting("errorCode").isEqualTo(ErrorCode.ROLE_IN_USE);
-        verify(gate).begin(ROLES_WRITE);
+
+        assertThat(thrown).isInstanceOf(ConflictException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.ROLE_IN_USE);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).findByIdAndDeletedFalse(2L);
         verify(users).existsByRoleId(2L);
         verifyNoInteractions(roleMapper);
@@ -138,17 +155,21 @@ class DeactivateRoleServiceTest {
 
     @Test
     void shouldRejectMutationWhenTargetHasSuperiorPermissions() throws Exception {
+
         /* Arrange */
+
         Role entity = createRole();
-        when(gate.begin(ROLES_WRITE)).thenReturn(new WriteContext(99L, Set.of("security:roles:write")));
+        when(gate.beginRoleAdministration()).thenReturn(new WriteContext(99L, Set.of("security:roles:write")));
         when(roleRepository.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(entity));
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.deactivate(2L));
 
         /* Assert */
+
         assertThat(thrown).isInstanceOf(AccessDeniedException.class);
-        verify(gate).begin(ROLES_WRITE);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).findByIdAndDeletedFalse(2L);
         verifyNoInteractions(roleMapper, users);
         verifyNoMoreInteractions(roleRepository, roleMapper, gate, users);

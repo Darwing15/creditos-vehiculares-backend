@@ -77,6 +77,15 @@ public interface CustomerRepository extends BaseRepository<Customer> {
     );
 
     /**
+     * Consulta al cliente de una operacion registrada, incluso si esta inactivo.
+     *
+     * @param id       identificador interno del cliente
+     * @param branchId identificador de la sucursal
+     * @return cliente visible en la sucursal, si existe
+     */
+    Optional<Customer> findByIdAndBranchId(Long id, Long branchId);
+
+    /**
      * Consulta publica de la sucursal actual.
      */
     Optional<Customer> findByCustomerCodeAndBranchId(

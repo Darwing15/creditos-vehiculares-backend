@@ -1,21 +1,24 @@
-/* Consulta DNI Factiliza: resultados minimos y contadores tecnicos de consumo.
+/*
+ * V11: Consulta DNI Factiliza: resultados minimos y contadores tecnicos de consumo.
  * No copia direccion, sexo, nacimiento ni el cuerpo externo completo.
+ *
  * @author DarwinG
  */
 CREATE TABLE identity_document_cache (
-    id BIGSERIAL PRIMARY KEY,
-    document_number VARCHAR(8) NOT NULL UNIQUE,
-    given_names VARCHAR(150) NOT NULL,
-    first_surname VARCHAR(150),
-    second_surname VARCHAR(150),
-    full_name VARCHAR(150) NOT NULL,
-    provider VARCHAR(30) NOT NULL,
-    consulted_at TIMESTAMPTZ NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_by BIGINT,
-    updated_by BIGINT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ,
+    id                  BIGSERIAL PRIMARY KEY,
+    document_number     VARCHAR(8) NOT NULL UNIQUE,
+    given_names         VARCHAR(150) NOT NULL,
+    first_surname       VARCHAR(150),
+    second_surname      VARCHAR(150),
+    full_name           VARCHAR(150) NOT NULL,
+    provider            VARCHAR(30) NOT NULL,
+    consulted_at        TIMESTAMPTZ NOT NULL,
+    expires_at          TIMESTAMPTZ NOT NULL,
+    created_by          BIGINT,
+    updated_by          BIGINT,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMPTZ,
+
     CONSTRAINT chk_identity_cache_dni
     CHECK (document_number ~ '^[0-9]{8}$'),
     CONSTRAINT chk_identity_cache_names
@@ -58,9 +61,10 @@ COMMENT ON COLUMN identity_document_cache.updated_at IS
 'Update instant explicitly supplied by the native upsert when a result is replaced.';
 
 CREATE TABLE identity_lookup_usage (
-    bucket_key VARCHAR(100) PRIMARY KEY,
-    request_count BIGINT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
+    bucket_key      VARCHAR(100) PRIMARY KEY,
+    request_count   BIGINT NOT NULL,
+    expires_at      TIMESTAMPTZ NOT NULL,
+
     CONSTRAINT chk_identity_usage_count CHECK (request_count > 0)
 );
 CREATE INDEX idx_identity_usage_expiration ON identity_lookup_usage (expires_at);

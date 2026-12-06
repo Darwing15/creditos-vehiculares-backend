@@ -3,6 +3,7 @@ package pe.sotomayor.creditos.credit.domain.service;
 import pe.sotomayor.creditos.shared.exception.ValidationException;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static pe.sotomayor.creditos.shared.error.ErrorCode.CREDIT_APPLICATION_INVALID_DOWN_PAYMENT;
 import static pe.sotomayor.creditos.shared.error.ErrorCode.CREDIT_APPLICATION_INVALID_INSTALLMENT_COUNT;
@@ -29,51 +30,35 @@ public class DefaultCreditCalculator implements CreditCalculator {
 
     private static final int MIN_INSTALLMENT_COUNT = 1;
 
-    private static final int MAX_ZERO_INTEREST_INSTALLMENT_COUNT = 4;
-
     private static final int MAX_INSTALLMENT_COUNT = 12;
 
-    private static final BigDecimal ZERO_RATE =
-            new BigDecimal("0.00");
+    /**
+     * Cantidad de cuotas mensuales que puede contratarse sin interes compensatorio.
+     */
+    public static final int INTEREST_FREE_INSTALLMENTS = 4;
 
-    private static final BigDecimal FIRST_RANGE_LIMIT =
-            new BigDecimal("4500.00");
+    private static final BigDecimal ZERO_RATE = new BigDecimal("0.00");
 
-    private static final BigDecimal SECOND_RANGE_LIMIT =
-            new BigDecimal("5500.00");
+    /**
+     * Tramos vigentes, ordenados por límite superior exclusivo.
+     */
+    public static final List<CompensatoryBand> COMPENSATORY_BANDS = List.of(
+            new CompensatoryBand(new BigDecimal("4500.00"), new BigDecimal("2.00")),
+            new CompensatoryBand(new BigDecimal("5500.00"), new BigDecimal("1.80")),
+            new CompensatoryBand(new BigDecimal("7000.00"), new BigDecimal("1.70")),
+            new CompensatoryBand(new BigDecimal("9500.00"), new BigDecimal("1.60")),
+            new CompensatoryBand(new BigDecimal("11500.00"), new BigDecimal("1.50")),
+            new CompensatoryBand(new BigDecimal("13500.00"), new BigDecimal("1.40")),
+            new CompensatoryBand(null, new BigDecimal("1.30"))
+    );
 
-    private static final BigDecimal THIRD_RANGE_LIMIT =
-            new BigDecimal("7000.00");
-
-    private static final BigDecimal FOURTH_RANGE_LIMIT =
-            new BigDecimal("9500.00");
-
-    private static final BigDecimal FIFTH_RANGE_LIMIT =
-            new BigDecimal("11500.00");
-
-    private static final BigDecimal SIXTH_RANGE_LIMIT =
-            new BigDecimal("13500.00");
-
-    private static final BigDecimal FIRST_RANGE_RATE =
-            new BigDecimal("2.00");
-
-    private static final BigDecimal SECOND_RANGE_RATE =
-            new BigDecimal("1.80");
-
-    private static final BigDecimal THIRD_RANGE_RATE =
-            new BigDecimal("1.70");
-
-    private static final BigDecimal FOURTH_RANGE_RATE =
-            new BigDecimal("1.60");
-
-    private static final BigDecimal FIFTH_RANGE_RATE =
-            new BigDecimal("1.50");
-
-    private static final BigDecimal SIXTH_RANGE_RATE =
-            new BigDecimal("1.40");
-
-    private static final BigDecimal SEVENTH_RANGE_RATE =
-            new BigDecimal("1.30");
+    /**
+     * Tramo compensatorio. Un tope nulo incluye todos los montos superiores.
+     *
+     * @author DarwinG
+     */
+    public record CompensatoryBand(BigDecimal upperExclusive, BigDecimal monthlyRate) {
+    }
 
     /**
      * {@inheritDoc}
@@ -104,7 +89,7 @@ public class DefaultCreditCalculator implements CreditCalculator {
                 installmentCount
         );
 
-        if (installmentCount <= MAX_ZERO_INTEREST_INSTALLMENT_COUNT) {
+        if (installmentCount <= INTEREST_FREE_INSTALLMENTS) {
             return ZERO_RATE;
         }
 
@@ -191,37 +176,11 @@ public class DefaultCreditCalculator implements CreditCalculator {
     private BigDecimal determineCompensatoryInterestRate(
             BigDecimal financedAmount) {
 
-        if (financedAmount.compareTo(
-                FIRST_RANGE_LIMIT) < 0) {
-            return FIRST_RANGE_RATE;
-        }
-
-        if (financedAmount.compareTo(
-                SECOND_RANGE_LIMIT) < 0) {
-            return SECOND_RANGE_RATE;
-        }
-
-        if (financedAmount.compareTo(
-                THIRD_RANGE_LIMIT) < 0) {
-            return THIRD_RANGE_RATE;
-        }
-
-        if (financedAmount.compareTo(
-                FOURTH_RANGE_LIMIT) < 0) {
-            return FOURTH_RANGE_RATE;
-        }
-
-        if (financedAmount.compareTo(
-                FIFTH_RANGE_LIMIT) < 0) {
-            return FIFTH_RANGE_RATE;
-        }
-
-        if (financedAmount.compareTo(
-                SIXTH_RANGE_LIMIT) < 0) {
-            return SIXTH_RANGE_RATE;
-        }
-
-        return SEVENTH_RANGE_RATE;
+        return COMPENSATORY_BANDS.stream()
+                .filter(band -> band.upperExclusive() == null
+                        || financedAmount.compareTo(band.upperExclusive()) < 0)
+                .findFirst()
+                .orElseThrow()
+                .monthlyRate();
     }
-
 }

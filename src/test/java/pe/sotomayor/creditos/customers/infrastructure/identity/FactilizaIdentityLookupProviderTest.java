@@ -214,6 +214,72 @@ class FactilizaIdentityLookupProviderTest {
         server.verify();
     }
 
+    @Test
+    void shouldReturnOnlyBuyerNameWhenFactilizaReturnsTheRequestedRuc() {
+
+        /* Arrange */
+
+        server.expect(requestTo("https://api.factiliza.com/v1/ruc/info/20999999999"))
+                .andExpect(header("Authorization", "Bearer synthetic-test-token"))
+                .andRespond(withSuccess(createRucBody("20999999999", " COMPRADOR DEMO S.A.C. "),
+                        MediaType.APPLICATION_JSON));
+
+        /* Act */
+
+        var result = provider.lookupRuc("20999999999");
+
+        /* Assert */
+
+        assertThat(result).isEqualTo("COMPRADOR DEMO S.A.C.");
+        server.verify();
+    }
+
+    @Test
+    void shouldRejectBuyerNameWhenTheReturnedRucDoesNotMatch() {
+
+        /* Arrange */
+
+        server.expect(requestTo("https://api.factiliza.com/v1/ruc/info/20999999999"))
+                .andRespond(withSuccess(createRucBody("20999999998", "OTRO CONTRIBUYENTE"),
+                        MediaType.APPLICATION_JSON));
+
+        /* Act */
+
+        var failure = catchThrowable(() -> provider.lookupRuc("20999999999"));
+
+        /* Assert */
+
+        assertThat(failure).isInstanceOf(IdentityLookupException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.IDENTITY_PROVIDER_INVALID_RESPONSE);
+        server.verify();
+    }
+
+    @Test
+    void shouldRejectBuyerNameWhenFactilizaReturnsABlankName() {
+
+        /* Arrange */
+
+        server.expect(requestTo("https://api.factiliza.com/v1/ruc/info/20999999999"))
+                .andRespond(withSuccess(createRucBody("20999999999", " "), MediaType.APPLICATION_JSON));
+
+        /* Act */
+
+        var failure = catchThrowable(() -> provider.lookupRuc("20999999999"));
+
+        /* Assert */
+
+        assertThat(failure).isInstanceOf(IdentityLookupException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.IDENTITY_PROVIDER_INVALID_RESPONSE);
+        server.verify();
+    }
+
+    private static String createRucBody(String number, String name) {
+        return """
+                {"status":200,"success":true,"data":{"numero":"%s","nombre_o_razon_social":"%s",
+                 "estado":"SUSPENSION TEMPORAL","direccion":"IGNORAR"}}
+                """.formatted(number, name);
+    }
+
     private IdentityLookupProperties createProperties() {
         var properties = new IdentityLookupProperties();
         properties.setEnabled(true);

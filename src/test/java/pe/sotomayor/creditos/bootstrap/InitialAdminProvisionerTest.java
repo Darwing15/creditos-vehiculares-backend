@@ -80,6 +80,7 @@ class InitialAdminProvisionerTest {
         /* Arrange */
 
         try (Connection c = connection(); Statement sql = c.createStatement()) {
+            InitialAdminBootstrap.requireEmptyApplicationData(c);
             String email, hash, branchCode;
             boolean active, secondRow;
             long version;
@@ -123,6 +124,56 @@ class InitialAdminProvisionerTest {
             assertThat(permissions)
                     .isEqualTo(SecurityPermission.authorities().size());
             assertThat(secondRow).isFalse();
+        }
+    }
+
+    @Test
+    void shouldRejectResumeWhenSettingsWereAlreadyEdited() throws Exception {
+        try (Connection c = connection(); Statement sql = c.createStatement()) {
+
+            /* Arrange */
+
+            sql.executeUpdate("UPDATE company_settings SET version = 1 WHERE singleton = 1");
+
+            /* Act */
+
+            var failure = catchThrowable(() -> InitialAdminBootstrap.requireEmptyApplicationData(c));
+
+            /* Assert */
+
+            assertThat(failure).isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Test
+    void shouldRejectResumeWhenAnotherSchemaContainsContractSeriesData() throws Exception {
+        try (Connection c = connection(); Statement sql = c.createStatement()) {
+            c.setAutoCommit(false);
+            try {
+                /* Arrange */
+
+                sql.execute("CREATE SCHEMA other_app");
+                sql.execute("""
+                        CREATE TABLE other_app.contract_template_series (
+                            template_type VARCHAR(32), active_version INTEGER
+                        )
+                        """);
+                sql.executeUpdate("""
+                        INSERT INTO other_app.contract_template_series (template_type)
+                        VALUES ('DEBT_RECOGNITION')
+                        """);
+
+                /* Act */
+
+                var failure = catchThrowable(() -> InitialAdminBootstrap.requireEmptyApplicationData(c));
+
+                /* Assert */
+
+                assertThat(failure).isInstanceOf(IllegalStateException.class)
+                        .hasMessage("La base contiene datos.");
+            } finally {
+                c.rollback();
+            }
         }
     }
 

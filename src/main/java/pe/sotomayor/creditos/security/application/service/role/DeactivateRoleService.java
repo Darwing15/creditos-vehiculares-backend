@@ -14,7 +14,6 @@ import pe.sotomayor.creditos.security.application.mapper.role.RoleMapper;
 import pe.sotomayor.creditos.security.application.usecase.role.DeactivateRoleUseCase;
 
 import pe.sotomayor.creditos.security.domain.model.entity.Role;
-import pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission;
 
 import pe.sotomayor.creditos.security.domain.repository.RoleRepository;
 import pe.sotomayor.creditos.security.domain.repository.UserRepository;
@@ -63,7 +62,7 @@ public class DeactivateRoleService implements DeactivateRoleUseCase {
     @PreAuthorize("hasAuthority('security:roles:write')")
     public RoleResponse deactivate(Long id) {
 
-        var actor = securityWriteGate.begin(SecurityPermission.ROLES_WRITE);
+        var actor = securityWriteGate.beginRoleAdministration();
 
         Role role = roleRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() ->

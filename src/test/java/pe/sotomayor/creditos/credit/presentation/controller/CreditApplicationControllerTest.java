@@ -17,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pe.sotomayor.creditos.config.TestSecurityConfig;
+import pe.sotomayor.creditos.shared.config.JacksonConfig;
 
 import pe.sotomayor.creditos.credit.application.dto.creditapplication.request.CreateCreditApplicationRequest;
 
@@ -55,7 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CreditApplicationController.class)
-@Import(TestSecurityConfig.class)
+@Import({TestSecurityConfig.class, JacksonConfig.class})
 @AutoConfigureMockMvc
 class CreditApplicationControllerTest {
 
@@ -510,6 +511,27 @@ class CreditApplicationControllerTest {
         verifyNoInteractions(
                 listCreditApplicationsUseCase
         );
+    }
+
+    @Test
+    void shouldSerializeResolutionAsIsoInstantWhenReadingApprovedApplication() throws Exception {
+
+        /* Arrange */
+
+        var response = createApprovedResponse();
+        when(getCreditApplicationUseCase.getByApplicationCode(response.applicationCode()))
+                .thenReturn(response);
+
+        /* Act */
+
+        var result = mockMvc.perform(get("/api/credit-applications/{applicationCode}",
+                response.applicationCode()));
+
+        /* Assert */
+
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.resolvedAt").value("2026-08-26T15:00:00Z"));
+        verify(getCreditApplicationUseCase).getByApplicationCode(response.applicationCode());
     }
 
     private CreateCreditApplicationRequest createRequest() {

@@ -65,7 +65,7 @@ public class UpdateRolePermissionsService implements UpdateRolePermissionsUseCas
             "hasAuthority('security:roles:manage-permissions')")
     public Set<String> update(Long id, UpdateRolePermissionsRequest request) {
         /* actor se obtiene antes de leer el rol para evaluar la escritura con permisos actuales. */
-        var actor = securityWriteGate.begin(SecurityPermission.ROLES_MANAGE_PERMISSIONS);
+        var actor = securityWriteGate.beginRoleAdministration();
         if (request.permissions() == null
                 || request.permissions().stream().anyMatch(p -> p == null || p.isBlank())
                 || !SecurityPermission.authorities().containsAll(request.permissions())) {

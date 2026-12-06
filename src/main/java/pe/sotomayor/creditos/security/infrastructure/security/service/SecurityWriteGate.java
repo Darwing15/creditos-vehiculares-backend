@@ -136,6 +136,11 @@ public class SecurityWriteGate {
         return context;
     }
 
+    /** Revalida el catálogo completo bajo el mismo bloqueo que la escritura de roles. */
+    public WriteContext beginRoleAdministration() {
+        return begin(SecurityPermission.values());
+    }
+
     /**
      * Sincroniza las modificaciones y verifica que quede un administrador activo.
      *

@@ -17,6 +17,8 @@ import pe.sotomayor.creditos.credit.application.dto.creditapplication.response.C
 
 import pe.sotomayor.creditos.credit.application.mapper.creditapplication.CreditApplicationMapper;
 
+import pe.sotomayor.creditos.credit.application.policy.CreditInstallmentLimit;
+
 import pe.sotomayor.creditos.credit.domain.model.entity.CreditApplication;
 import pe.sotomayor.creditos.credit.domain.model.enumeration.CreditApplicationStatus;
 import pe.sotomayor.creditos.credit.domain.model.enumeration.FinancingCurrency;
@@ -31,6 +33,8 @@ import pe.sotomayor.creditos.credit.domain.service.installment.InstallmentTermsC
 import pe.sotomayor.creditos.customers.domain.model.entity.Customer;
 import pe.sotomayor.creditos.customers.domain.repository.CustomerRepository;
 
+import pe.sotomayor.creditos.shared.error.ErrorCode;
+import pe.sotomayor.creditos.shared.exception.ValidationException;
 import pe.sotomayor.creditos.shared.security.CurrentBranchProvider;
 
 import pe.sotomayor.creditos.vehicles.domain.model.entity.Vehicle;
@@ -43,10 +47,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import static org.mockito.ArgumentMatchers.any;
 
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -90,6 +97,9 @@ class CreateCreditApplicationServiceTest {
     @Mock
     private VehicleRepository
             vehicleRepository;
+
+    @Mock
+    private CreditInstallmentLimit installmentLimit;
 
     @InjectMocks
     private CreateCreditApplicationService
@@ -246,6 +256,31 @@ class CreateCreditApplicationServiceTest {
 
         verify(creditApplicationMapper)
                 .toResponse(application);
+    }
+
+    @Test
+    void shouldRejectNewApplicationWhenTermExceedsCurrentPolicy() {
+        /* Arrange */
+        var request = createValidRequest();
+        when(currentBranchProvider.getCurrentBranchId()).thenReturn(CURRENT_BRANCH_ID);
+        when(customerRepository.findByIdAndBranchIdAndActiveTrue(request.customerId(), CURRENT_BRANCH_ID))
+                .thenReturn(Optional.of(mock(Customer.class)));
+        Vehicle vehicle = BeanUtils.instantiateClass(Vehicle.class);
+        ReflectionTestUtils.setField(vehicle, "referencePrice", request.vehiclePrice());
+        ReflectionTestUtils.setField(vehicle, "status", VehicleStatus.AVAILABLE);
+        when(vehicleRepository.findByIdAndBranchIdForUpdate(request.vehicleId(), CURRENT_BRANCH_ID))
+                .thenReturn(Optional.of(vehicle));
+        when(installmentLimit.maximum()).thenReturn(8);
+        doCallRealMethod().when(installmentLimit).validate(request.installmentCount());
+
+        /* Act */
+        Throwable failure = catchThrowable(() -> service.create(request));
+
+        /* Assert */
+        assertThat(failure).isInstanceOfSatisfying(ValidationException.class, error ->
+                assertThat(error.getErrorCode()).isEqualTo(ErrorCode.CREDIT_APPLICATION_INVALID_INSTALLMENT_COUNT));
+        assertThat(vehicle.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        verifyNoInteractions(creditApplicationRepository, creditCalculator);
     }
 
     private CreateCreditApplicationRequest createValidRequest() {

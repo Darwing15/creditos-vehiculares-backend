@@ -36,8 +36,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import static pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission.ROLES_WRITE;
-
 @ExtendWith(MockitoExtension.class)
 class CreateRoleServiceTest {
 
@@ -55,10 +53,12 @@ class CreateRoleServiceTest {
 
     @Test
     void shouldCreateRoleWhenDataIsValid() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest request = createRequest();
         Role entity = createRole();
-        when(gate.begin(ROLES_WRITE)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roleRepository.existsByName(request.name())).thenReturn(false);
         RoleResponse expected = createResponse();
         when(roleMapper.toEntity(request)).thenReturn(entity);
@@ -66,12 +66,14 @@ class CreateRoleServiceTest {
         when(roleMapper.toResponse(entity)).thenReturn(expected);
 
         /* Act */
+
         RoleResponse result = service.create(request);
 
         /* Assert */
+
         assertThat(result).isEqualTo(expected);
 
-        verify(gate).begin(ROLES_WRITE);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).existsByName(request.name());
         verify(roleMapper).toEntity(request);
         verify(roleRepository).saveAndFlush(entity);
@@ -82,34 +84,43 @@ class CreateRoleServiceTest {
 
     @Test
     void shouldStopBeforeReadingDataWhenWriteGateDeniesAccess() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest request = createRequest();
-        when(gate.begin(ROLES_WRITE)).thenThrow(new AccessDeniedException("denied"));
+        when(gate.beginRoleAdministration()).thenThrow(new AccessDeniedException("denied"));
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.create(request));
 
         /* Assert */
+
         assertThat(thrown).isInstanceOf(AccessDeniedException.class);
-        verify(gate).begin(ROLES_WRITE);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roleRepository, roleMapper);
         verifyNoMoreInteractions(roleRepository, roleMapper, gate);
     }
 
     @Test
     void shouldRejectDuplicateWhenNameAlreadyExists() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest request = createRequest();
         Role entity = createRole();
-        when(gate.begin(ROLES_WRITE)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roleRepository.existsByName(request.name())).thenReturn(true);
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.create(request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ConflictException.class).extracting("errorCode").isEqualTo(ErrorCode.ROLE_ALREADY_EXISTS);
-        verify(gate).begin(ROLES_WRITE);
+
+        assertThat(thrown).isInstanceOf(ConflictException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.ROLE_ALREADY_EXISTS);
+        verify(gate).beginRoleAdministration();
         verify(roleRepository).existsByName(request.name());
         verifyNoInteractions(roleMapper);
         verifyNoMoreInteractions(roleRepository, roleMapper, gate);

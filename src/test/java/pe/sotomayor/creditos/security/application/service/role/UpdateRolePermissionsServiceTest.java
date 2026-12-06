@@ -38,8 +38,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import static pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission.ROLES_MANAGE_PERMISSIONS;
-
 @ExtendWith(MockitoExtension.class)
 class UpdateRolePermissionsServiceTest {
     @Mock
@@ -53,20 +51,24 @@ class UpdateRolePermissionsServiceTest {
 
     @Test
     void shouldReplacePermissionsWhenActorCanManageBothSets() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = createRequest();
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(role));
 
         /* Act */
+
         Set<String> result = service.update(2L, request);
 
         /* Assert */
+
         assertThat(result).containsExactly("security:roles:read");
         assertThat(role.getPermissions()).containsExactly("security:roles:read");
         assertThat(result).isNotSameAs(role.getPermissions());
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verify(roles).saveAndFlush(role);
         verify(gate).finish();
@@ -75,19 +77,23 @@ class UpdateRolePermissionsServiceTest {
 
     @Test
     void shouldRemoveAllPermissionsWhenRequestedSetIsEmpty() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(Set.of());
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(role));
 
         /* Act */
+
         Set<String> result = service.update(2L, request);
 
         /* Assert */
+
         assertThat(result).isEmpty();
         assertThat(role.getPermissions()).isEmpty();
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verify(roles).saveAndFlush(role);
         verify(gate).finish();
@@ -96,143 +102,183 @@ class UpdateRolePermissionsServiceTest {
 
     @Test
     void shouldRejectPermissionsWhenUnknown() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(Set.of("super-admin"));
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ValidationException.class).extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roles);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldRejectPermissionsWhenBlank() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(Set.of(" "));
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ValidationException.class).extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roles);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldRejectPermissionsWhenNullSet() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(null);
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ValidationException.class).extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roles);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldRejectPermissionsWhenNullElement() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(new HashSet<>(Arrays.asList((String) null)));
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ValidationException.class).extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.INVALID_PERMISSION);
+        verify(gate).beginRoleAdministration();
         verifyNoInteractions(roles);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldRejectChangeWhenExistingPermissionsExceedActor() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = createRequest();
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(new WriteContext(99L, Set.of("security:roles:manage-permissions", "security:roles:read")));
+        when(gate.beginRoleAdministration())
+                .thenReturn(new WriteContext(99L, Set.of("security:roles:manage-permissions", "security:roles:read")));
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(role));
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
+
         assertThat(thrown).isInstanceOf(AccessDeniedException.class);
         assertThat(role.getPermissions()).containsExactly("security:users:read");
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldRejectChangeWhenRequestedPermissionsExceedActor() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = createRequest();
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(new WriteContext(99L, Set.of("security:roles:manage-permissions", "security:users:read")));
+        when(gate.beginRoleAdministration())
+                .thenReturn(new WriteContext(99L, Set.of("security:roles:manage-permissions", "security:users:read")));
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(role));
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
+
         assertThat(thrown).isInstanceOf(AccessDeniedException.class);
         assertThat(role.getPermissions()).containsExactly("security:users:read");
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldThrowNotFoundWhenRoleDoesNotExist() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = createRequest();
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.empty());
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ResourceNotFoundException.class).extracting("errorCode").isEqualTo(ErrorCode.ROLE_NOT_FOUND);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ResourceNotFoundException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.ROLE_NOT_FOUND);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verifyNoMoreInteractions(roles, gate);
     }
 
     @Test
     void shouldPropagateConflictWhenLastAdminWouldBeRemoved() throws Exception {
+
         /* Arrange */
+
         Role role = createRole();
         UpdateRolePermissionsRequest request = createRequest();
-        when(gate.begin(ROLES_MANAGE_PERMISSIONS)).thenReturn(createContext());
+        when(gate.beginRoleAdministration()).thenReturn(createContext());
         when(roles.findByIdAndDeletedFalse(2L)).thenReturn(Optional.of(role));
         doThrow(new ConflictException(ErrorCode.LAST_SECURITY_ADMIN_REQUIRED, "last admin")).when(gate).finish();
 
         /* Act */
+
         Throwable thrown = catchThrowable(() -> service.update(2L, request));
 
         /* Assert */
-        assertThat(thrown).isInstanceOf(ConflictException.class).extracting("errorCode").isEqualTo(ErrorCode.LAST_SECURITY_ADMIN_REQUIRED);
-        verify(gate).begin(ROLES_MANAGE_PERMISSIONS);
+
+        assertThat(thrown).isInstanceOf(ConflictException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.LAST_SECURITY_ADMIN_REQUIRED);
+        verify(gate).beginRoleAdministration();
         verify(roles).findByIdAndDeletedFalse(2L);
         verify(roles).saveAndFlush(role);
         verify(gate).finish();

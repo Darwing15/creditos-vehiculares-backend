@@ -27,7 +27,13 @@ class SecurityPermissionTest {
                 "vehicles:write",
                 "credit-applications:read",
                 "credit-applications:create",
-                "credit-applications:resolve"
+                "credit-applications:resolve",
+                "cash:read",
+                "cash:write",
+                "payments:read",
+                "payments:write",
+                "settings:read",
+                "settings:write"
         );
 
         /* Act */

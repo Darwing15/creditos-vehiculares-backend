@@ -26,6 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import pe.sotomayor.creditos.security.application.dto.role.request.CreateRoleRequest;
 import pe.sotomayor.creditos.security.application.dto.role.request.UpdateRolePermissionsRequest;
@@ -54,6 +55,8 @@ import pe.sotomayor.creditos.shared.exception.ResourceNotFoundException;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -102,34 +105,45 @@ class RoleControllerTest {
 
     @Test
     void shouldCreateRoleWhenPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest request = createCreateRequest();
         RoleResponse expected = createResponse();
         when(create.create(request)).thenReturn(expected);
 
         /* Act */
+
         MvcResult result = mvc.perform(post("/api/security/roles")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(201);
-        assertThat(json.readValue(result.getResponse().getContentAsString(), RoleResponse.class)).isEqualTo(expected);
+        assertThat(json.readValue(result.getResponse().getContentAsString(), RoleResponse.class))
+                .isEqualTo(expected);
         verify(create).create(request);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldDenyCreateWhenAuthorityIsMissing() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest request = createCreateRequest();
 
         /* Act */
+
         MvcResult result = mvc.perform(post("/api/security/roles")
-                .with(user("reader@test.com").authorities(new SimpleGrantedAuthority("security:roles:read")))
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request))).andReturn();
+                .with(user("reader@test.com")
+                        .authorities(new SimpleGrantedAuthority("security:roles:read")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("FORBIDDEN");
@@ -139,34 +153,45 @@ class RoleControllerTest {
 
     @Test
     void shouldUpdateRoleWhenPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         UpdateRoleRequest request = createUpdateRequest();
         RoleResponse expected = createResponse();
         when(update.update(2L, request)).thenReturn(expected);
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        assertThat(json.readValue(result.getResponse().getContentAsString(), RoleResponse.class)).isEqualTo(expected);
+        assertThat(json.readValue(result.getResponse().getContentAsString(), RoleResponse.class))
+                .isEqualTo(expected);
         verify(update).update(2L, request);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldDenyUpdateWhenAuthorityIsMissing() throws Exception {
+
         /* Arrange */
+
         UpdateRoleRequest request = createUpdateRequest();
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2")
-                .with(user("reader@test.com").authorities(new SimpleGrantedAuthority("security:roles:read")))
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request))).andReturn();
+                .with(user("reader@test.com")
+                        .authorities(new SimpleGrantedAuthority("security:roles:read")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("FORBIDDEN");
@@ -176,33 +201,43 @@ class RoleControllerTest {
 
     @Test
     void shouldListRoleWhenPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         RoleResponse expected = createResponse();
         when(list.findAll()).thenReturn(List.of(expected));
 
         /* Act */
-        MvcResult result = mvc.perform(get("/api/security/roles").with(user(createPrincipal()))).andReturn();
+
+        MvcResult result = mvc.perform(get("/api/security/roles")
+                .with(user(createPrincipal()))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(json.readTree(result.getResponse().getContentAsString()).size()).isEqualTo(1);
-        assertThat(json.treeToValue(json.readTree(result.getResponse().getContentAsString()).get(0), RoleResponse.class)).isEqualTo(expected);
+        assertThat(json.treeToValue(json.readTree(result.getResponse().getContentAsString()).get(0), RoleResponse.class))
+                .isEqualTo(expected);
         verify(list).findAll();
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldDenyListWhenAuthorityIsMissing() throws Exception {
+
         /* Arrange */
+
         String loginName = "reader@test.com";
 
         /* Act */
+
         MvcResult result = mvc.perform(get("/api/security/roles")
                         .with(user("reader@test.com")
                                 .authorities(new SimpleGrantedAuthority("unrelated:read"))))
                 .andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("FORBIDDEN");
@@ -212,15 +247,19 @@ class RoleControllerTest {
 
     @Test
     void shouldDeactivateRoleWhenPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         RoleResponse expected = createResponse();
         when(deactivate.deactivate(2L)).thenReturn(expected);
 
         /* Act */
+
         MvcResult result = mvc.perform(patch("/api/security/roles/2/deactivate")
                 .with(user(createPrincipal()))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(json.readValue(result.getResponse().getContentAsString(), RoleResponse.class)).isEqualTo(expected);
         verify(deactivate).deactivate(2L);
@@ -229,15 +268,20 @@ class RoleControllerTest {
 
     @Test
     void shouldDenyDeactivateWhenAuthorityIsMissing() throws Exception {
+
         /* Arrange */
+
         String loginName = "reader@test.com";
 
         /* Act */
+
         MvcResult result = mvc.perform(patch("/api/security/roles/2/deactivate")
-                        .with(user("reader@test.com").authorities(new SimpleGrantedAuthority("security:roles:read"))))
+                        .with(user("reader@test.com")
+                                .authorities(new SimpleGrantedAuthority("security:roles:read"))))
                 .andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("FORBIDDEN");
@@ -246,14 +290,53 @@ class RoleControllerTest {
     }
 
     @Test
-    void shouldRequireAuthenticationWhenListing() throws Exception {
+    void shouldReserveRoleAdministrationForFullAdministrator() throws Exception {
+
         /* Arrange */
+
+        var delegated = user("delegado@test.com").authorities(
+                new SimpleGrantedAuthority("security:roles:read"),
+                new SimpleGrantedAuthority("security:roles:write"),
+                new SimpleGrantedAuthority("security:roles:manage-permissions"));
+        when(list.findAll()).thenReturn(List.of(createResponse()));
+
+        /* Act */
+
+        MvcResult resultget = mvc.perform(get("/api/security/roles")
+                .with(delegated)).andReturn();
+
+        var managementRequests = List.of(
+                get("/api/security/roles/permissions"),
+                get("/api/security/roles/2/permissions"),
+                post("/api/security/roles").content(json.writeValueAsString(createCreateRequest())),
+                put("/api/security/roles/2").content(json.writeValueAsString(createUpdateRequest())),
+                put("/api/security/roles/2/permissions").content(json.writeValueAsString(createPermissionsRequest())),
+                patch("/api/security/roles/2/deactivate"));
+
+        /* Assert */
+
+        assertThat(resultget.getResponse().getStatus()).isEqualTo(200);
+
+        for (var request : managementRequests) {
+            var result = mvc.perform(request.with(delegated).contentType(MediaType.APPLICATION_JSON)).andReturn();
+            assertThat(result.getResponse().getStatus()).isEqualTo(403);
+        }
+        verifyNoInteractions(create, update, deactivate, permissions, setPermissions);
+    }
+
+    @Test
+    void shouldRequireAuthenticationWhenListing() throws Exception {
+
+        /* Arrange */
+
         String endpoint = "/api/security/roles";
 
         /* Act */
+
         MvcResult result = mvc.perform(get(endpoint)).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(401);
         verifyNoInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
@@ -261,17 +344,21 @@ class RoleControllerTest {
 
     @Test
     void shouldRejectPayloadWhenRequiredNameIsBlank() throws Exception {
+
         /* Arrange */
+
         CreateRoleRequest valid = createCreateRequest();
         ObjectNode payload = json.valueToTree(valid);
         payload.put("name", "");
 
         /* Act */
+
         MvcResult result = mvc.perform(post("/api/security/roles")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(payload))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
         verifyNoInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
@@ -279,16 +366,21 @@ class RoleControllerTest {
 
     @Test
     void shouldReturnControlledErrorWhenRecordIsMissing() throws Exception {
+
         /* Arrange */
+
         UpdateRoleRequest request = createUpdateRequest();
-        when(update.update(2L, request)).thenThrow(new ResourceNotFoundException(ErrorCode.ROLE_NOT_FOUND, "missing"));
+        when(update.update(2L, request))
+                .thenThrow(new ResourceNotFoundException(ErrorCode.ROLE_NOT_FOUND, "missing"));
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("ROLE_NOT_FOUND");
@@ -299,16 +391,20 @@ class RoleControllerTest {
 
     @Test
     void shouldReturnControlledErrorWhenVersionIsStale() throws Exception {
+
         /* Arrange */
+
         UpdateRoleRequest request = createUpdateRequest();
         when(update.update(2L, request)).thenThrow(new OptimisticLockingFailureException("private SQL"));
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(409);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("CONCURRENT_MODIFICATION");
@@ -319,16 +415,20 @@ class RoleControllerTest {
 
     @Test
     void shouldReturnControlledErrorWhenDatabaseConstraintFails() throws Exception {
+
         /* Arrange */
+
         UpdateRoleRequest request = createUpdateRequest();
         when(update.update(2L, request)).thenThrow(new DataIntegrityViolationException("private SQL"));
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(409);
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertThat(body.path("errorCode").asText()).isEqualTo("DATA_INTEGRITY_CONFLICT");
@@ -339,64 +439,85 @@ class RoleControllerTest {
 
     @Test
     void shouldReturnCatalogWhenReadPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         Set<String> expected = SecurityPermission.authorities();
 
         /* Act */
-        MvcResult result = mvc.perform(get("/api/security/roles/permissions").with(user(createPrincipal()))).andReturn();
+
+        MvcResult result = mvc.perform(get("/api/security/roles/permissions")
+                .with(user(createPrincipal()))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class)).containsExactlyElementsOf(expected.stream().sorted().toList());
+        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class))
+                .containsExactlyElementsOf(expected.stream().sorted().toList());
         verifyNoInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldReturnRolePermissionsWhenReadPermissionIsGranted() throws Exception {
+
         /* Arrange */
+
         Set<String> expected = Set.of("security:users:read");
         when(permissions.getById(2L)).thenReturn(expected);
 
         /* Act */
-        MvcResult result = mvc.perform(get("/api/security/roles/2/permissions").with(user(createPrincipal()))).andReturn();
+
+        MvcResult result = mvc.perform(get("/api/security/roles/2/permissions")
+                .with(user(createPrincipal()))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class)).containsExactly("security:users:read");
+        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class))
+                .containsExactly("security:users:read");
         verify(permissions).getById(2L);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldReplacePermissionsWhenDedicatedAuthorityIsGranted() throws Exception {
+
         /* Arrange */
+
         UpdateRolePermissionsRequest request = createPermissionsRequest();
         when(setPermissions.update(2L, request)).thenReturn(request.permissions());
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2/permissions")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class)).containsExactly("security:users:read");
+        assertThat(json.readValue(result.getResponse().getContentAsString(), String[].class))
+                .containsExactly("security:users:read");
         verify(setPermissions).update(2L, request);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
     }
 
     @Test
     void shouldDenyPermissionMutationWhenOnlyRoleWriteIsGranted() throws Exception {
+
         /* Arrange */
+
         UpdateRolePermissionsRequest request = createPermissionsRequest();
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2/permissions")
                 .with(user("writer@test.com").authorities(new SimpleGrantedAuthority("security:roles:write")))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request))).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         verifyNoInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
@@ -405,15 +526,19 @@ class RoleControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"permissions\":[\" \"]}"})
     void shouldRejectPermissionsWhenPayloadViolatesConstraints(String invalidJson) throws Exception {
+
         /* Arrange */
+
         String payload = invalidJson;
 
         /* Act */
+
         MvcResult result = mvc.perform(put("/api/security/roles/2/permissions")
                 .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                 .content(payload)).andReturn();
 
         /* Assert */
+
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
         verifyNoInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
         verifyNoMoreInteractions(create, update, list, deactivate, permissions, setPermissions, jwt, users);
@@ -421,31 +546,38 @@ class RoleControllerTest {
 
     @Test
     void shouldAcceptEntireCurrentCatalog() throws Exception {
+
         /* Arrange */
+
         UpdateRolePermissionsRequest request = new UpdateRolePermissionsRequest(SecurityPermission.authorities());
         when(setPermissions.update(2L, request)).thenReturn(request.permissions());
 
         /* Act */
+
         mvc.perform(put("/api/security/roles/2/permissions")
                         .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(request)))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+                .andExpect(MockMvcResultMatchers.status().isOk());
 
         /* Assert */
+
         verify(setPermissions).update(2L, request);
     }
 
     @Test
     void shouldRejectOversizedInputBeforeService() throws Exception {
+
         /* Arrange */
-        Set<String> tooMany = java.util.stream.IntStream.range(0, 65)
-                .mapToObj(i -> "permission-" + i).collect(java.util.stream.Collectors.toSet());
+
+        Set<String> tooMany = IntStream.range(0, 65)
+                .mapToObj(i -> "permission-" + i).collect(Collectors.toSet());
 
         /* Act */
+
         mvc.perform(put("/api/security/roles/2/permissions")
                         .with(user(createPrincipal())).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(new UpdateRolePermissionsRequest(tooMany))))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
 
         /* Assert */
     }

@@ -12,32 +12,34 @@ import lombok.NoArgsConstructor;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
-
 import org.hibernate.type.SqlTypes;
 
+import pe.sotomayor.creditos.credit.domain.model.enumeration.CreditApplicationStatus;
 import pe.sotomayor.creditos.credit.domain.model.enumeration.CreditStatus;
 import pe.sotomayor.creditos.credit.domain.model.enumeration.FinancingCurrency;
-
+import pe.sotomayor.creditos.credit.domain.model.enumeration.InstallmentPaymentStatus;
 import pe.sotomayor.creditos.shared.persistence.SoftDeleteEntity;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Representa una obligación financiera formalmente otorgada
- * a un cliente para el financiamiento de un vehículo.
+ * Representa una obligacion financiera formalmente otorgada
+ * a un cliente para el financiamiento de un vehiculo.
  *
  * <p>
- * Un crédito únicamente puede existir como consecuencia de una
- * solicitud de crédito previamente aprobada y después de haberse
- * formalizado contractualmente la operación.
+ * Un credito unicamente puede existir como consecuencia de una
+ * solicitud de credito previamente aprobada y despues de haberse
+ * formalizado contractualmente la operacion.
  * </p>
  *
  * <p>
  * La entidad conserva las condiciones financieras formalizadas
- * para la operación y representa la evolución financiera de la
- * obligación durante su ciclo de vida.
+ * para la operacion y representa la evolucion financiera de la
+ * obligacion durante su ciclo de vida.
  * </p>
  *
  * @author DarwinG
@@ -50,7 +52,7 @@ import java.util.UUID;
 public class Credit extends SoftDeleteEntity {
 
     /**
-     * Código público único del crédito.
+     * Codigo publico unico del credito.
      */
     @Column(
             name = "credit_code",
@@ -60,7 +62,7 @@ public class Credit extends SoftDeleteEntity {
     private UUID creditCode;
 
     /**
-     * Número visible utilizado para identificar comercialmente el crédito.
+     * Numero visible utilizado para identificar comercialmente el credito.
      */
     @Column(
             name = "credit_number",
@@ -71,12 +73,12 @@ public class Credit extends SoftDeleteEntity {
     private String creditNumber;
 
     /**
-     * Identificador de la solicitud de crédito que originó
-     * la obligación financiera.
+     * Identificador de la solicitud de credito que origino
+     * la obligacion financiera.
      *
      * <p>
-     * Cada crédito pertenece exactamente a una solicitud aprobada
-     * y una solicitud puede originar como máximo un crédito.
+     * Cada credito pertenece exactamente a una solicitud aprobada
+     * y una solicitud puede originar como maximo un credito.
      * </p>
      */
     @Column(
@@ -87,7 +89,7 @@ public class Credit extends SoftDeleteEntity {
     private Long creditApplicationId;
 
     /**
-     * Moneda contractual de la operación financiera.
+     * Moneda contractual de la operacion financiera.
      */
     @Enumerated(EnumType.STRING)
     @Column(
@@ -98,7 +100,7 @@ public class Credit extends SoftDeleteEntity {
     private FinancingCurrency currency;
 
     /**
-     * Precio de venta del vehículo conservado como condición
+     * Precio de venta del vehiculo conservado como condicion
      * contractual del financiamiento.
      */
     @Column(
@@ -110,7 +112,7 @@ public class Credit extends SoftDeleteEntity {
     private BigDecimal vehiclePrice;
 
     /**
-     * Cuota inicial correspondiente a la operación formalizada.
+     * Cuota inicial correspondiente a la operacion formalizada.
      */
     @Column(
             name = "down_payment",
@@ -124,7 +126,7 @@ public class Credit extends SoftDeleteEntity {
      * Monto efectivamente financiado.
      *
      * <p>
-     * Corresponde al precio de venta del vehículo menos
+     * Corresponde al precio de venta del vehiculo menos
      * la cuota inicial.
      * </p>
      */
@@ -137,7 +139,7 @@ public class Credit extends SoftDeleteEntity {
     private BigDecimal financedAmount;
 
     /**
-     * Tasa compensatoria mensual formalizada para el crédito.
+     * Tasa compensatoria mensual formalizada para el credito.
      *
      * <p>
      * Se almacena como porcentaje. Por ejemplo, 1.50 representa 1.50 %.
@@ -152,11 +154,11 @@ public class Credit extends SoftDeleteEntity {
     private BigDecimal compensatoryInterestRate;
 
     /**
-     * Tasa moratoria contractual fijada para el crédito.
+     * Tasa moratoria contractual fijada para el credito.
      *
      * <p>
-     * El cálculo y aplicación de la mora corresponde al proceso
-     * específico de cuotas y cobranza.
+     * El calculo y aplicacion de la mora corresponde al proceso
+     * especifico de cuotas y cobranza.
      * </p>
      */
     @Column(
@@ -168,7 +170,7 @@ public class Credit extends SoftDeleteEntity {
     private BigDecimal moratoryInterestRate;
 
     /**
-     * Número de cuotas mensuales pactadas para el financiamiento.
+     * Numero de cuotas mensuales pactadas para el financiamiento.
      */
     @Column(
             name = "installment_count",
@@ -177,7 +179,7 @@ public class Credit extends SoftDeleteEntity {
     private Integer installmentCount;
 
     /**
-     * Instante en que se formalizó la obligación mediante
+     * Instante en que se formalizo la obligacion mediante
      * la firma del contrato de financiamiento.
      */
     @Column(
@@ -187,7 +189,7 @@ public class Credit extends SoftDeleteEntity {
     private OffsetDateTime contractSignedAt;
 
     /**
-     * Identificador interno del cliente titular del crédito.
+     * Identificador interno del cliente titular del credito.
      */
     @Column(
             name = "customer_id",
@@ -196,7 +198,7 @@ public class Credit extends SoftDeleteEntity {
     private Long customerId;
 
     /**
-     * Identificador interno del vehículo financiado.
+     * Identificador interno del vehiculo financiado.
      */
     @Column(
             name = "vehicle_id",
@@ -205,7 +207,7 @@ public class Credit extends SoftDeleteEntity {
     private Long vehicleId;
 
     /**
-     * Identificador interno de la sucursal asociada al crédito.
+     * Identificador interno de la sucursal asociada al credito.
      */
     @Column(
             name = "branch_id",
@@ -214,7 +216,7 @@ public class Credit extends SoftDeleteEntity {
     private Long branchId;
 
     /**
-     * Estado financiero actual de la obligación.
+     * Estado financiero actual de la obligacion.
      */
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -225,4 +227,63 @@ public class Credit extends SoftDeleteEntity {
     )
     private CreditStatus status;
 
+    /**
+     * Formaliza las condiciones de una solicitud aprobada, previamente persistida.
+     *
+     * @param application  solicitud que origina la obligacion
+     * @param code         identificador publico generado por el sistema
+     * @param number       numero comercial generado por el sistema
+     * @param signedAt     instante de firma declarado por el operador
+     * @param moratoryRate tasa moratoria diaria pactada expresada en porcentaje
+     * @return credito activo con las condiciones historicas de la solicitud
+     */
+    public static Credit formalize(
+            CreditApplication application,
+            UUID code,
+            String number,
+            OffsetDateTime signedAt,
+            BigDecimal moratoryRate) {
+
+        Objects.requireNonNull(application);
+        Objects.requireNonNull(code);
+        Objects.requireNonNull(signedAt);
+        Objects.requireNonNull(moratoryRate);
+
+        if (application.getId() == null
+                || application.getStatus() != CreditApplicationStatus.APPROVED
+                || number == null || number.isBlank() || moratoryRate.signum() < 0) {
+            throw new IllegalArgumentException("Invalid credit formalization conditions");
+        }
+        Credit credit = new Credit();
+        credit.creditCode = code;
+        credit.creditNumber = number;
+        credit.creditApplicationId = application.getId();
+        credit.currency = application.getCurrency();
+        credit.vehiclePrice = application.getVehiclePrice();
+        credit.downPayment = application.getDownPayment();
+        credit.financedAmount = application.getFinancedAmount();
+        credit.compensatoryInterestRate = application.getCompensatoryInterestRate();
+        credit.moratoryInterestRate = moratoryRate;
+        credit.installmentCount = application.getInstallmentCount();
+        credit.contractSignedAt = signedAt;
+        credit.customerId = application.getCustomerId();
+        credit.vehicleId = application.getVehicleId();
+        credit.branchId = application.getBranchId();
+        credit.status = CreditStatus.ACTIVE;
+        return credit;
+    }
+
+
+    /**
+     * Marca como liquidado un credito con su cronograma contractual completo y pagado.
+     *
+     * @param schedule cuotas vigentes del crédito
+     */
+    public void settleIfFullyPaid(List<Installment> schedule) {
+        if (schedule.size() == installmentCount
+                && schedule.stream().allMatch(installment -> getId().equals(installment.getCreditId())
+                        && installment.getPaymentStatus() == InstallmentPaymentStatus.PAID)) {
+            status = CreditStatus.PAID_OFF;
+        }
+    }
 }

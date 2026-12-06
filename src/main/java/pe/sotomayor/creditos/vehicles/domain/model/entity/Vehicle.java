@@ -239,6 +239,15 @@ public class Vehicle extends SoftDeleteEntity {
         status = VehicleStatus.AVAILABLE;
     }
 
+    /** Marca como vendida una unidad reservada al formalizar su financiamiento. */
+    public void sellReservedUnit() {
+        if (status != VehicleStatus.RESERVED) {
+            throw new ConflictException(ErrorCode.VEHICLE_OUT_OF_STOCK,
+                    "Vehicle has no active financing reservation");
+        }
+        status = VehicleStatus.SOLD;
+    }
+
     /**
      * Edita datos de catalogo solo mientras la unidad este disponible; conserva estado e identidad.
      */

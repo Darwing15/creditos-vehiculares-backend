@@ -3,6 +3,7 @@ package pe.sotomayor.creditos.credit.domain.service.installment;
 import org.springframework.stereotype.Service;
 
 import pe.sotomayor.creditos.credit.domain.model.entity.Installment;
+import pe.sotomayor.creditos.credit.domain.model.valueobject.PlannedInstallment;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implementación predeterminada para la generación
+ * Implementacion predeterminada para la generacion
  * del cronograma contractual de cuotas.
  *
  * @author DarwinG
@@ -38,6 +39,19 @@ public class DefaultInstallmentScheduleGenerator
             List<LocalDate> dueDates,
             Long creditId) {
 
+        var installments = new ArrayList<Installment>();
+
+        for (var row : plan(financedAmount, installmentCount, compensatoryInterestRate, dueDates)) {
+            installments.add(Installment.create(row.number(), row.dueDate(), row.principal(),
+                    row.interest(), row.outstandingPrincipal(), creditId));
+        }
+        return installments;
+    }
+
+    @Override
+    public List<PlannedInstallment> plan(BigDecimal financedAmount, int installmentCount,
+                                         BigDecimal compensatoryInterestRate, List<LocalDate> dueDates) {
+
         if (dueDates.size() != installmentCount) {
             throw new IllegalArgumentException(
                     "Due date count must match installment count"
@@ -50,8 +64,7 @@ public class DefaultInstallmentScheduleGenerator
         BigDecimal regularPrincipalAmount = terms.regularPrincipal();
         BigDecimal lastPrincipalAmount = terms.lastPrincipal();
 
-        List<Installment> installments =
-                new ArrayList<>();
+        List<PlannedInstallment> installments = new ArrayList<>();
 
         BigDecimal currentOutstandingPrincipal =
                 financedAmount;
@@ -74,19 +87,8 @@ public class DefaultInstallmentScheduleGenerator
                             principalAmount
                     );
 
-            Installment installment =
-                    Installment.create(
-                            index + 1,
-                            dueDates.get(index),
-                            principalAmount,
-                            monthlyCompensatoryInterestAmount,
-                            outstandingPrincipal,
-                            creditId
-                    );
-
-            installments.add(
-                    installment
-            );
+            installments.add(new PlannedInstallment(index + 1, dueDates.get(index), principalAmount,
+                    monthlyCompensatoryInterestAmount, outstandingPrincipal));
 
             currentOutstandingPrincipal =
                     outstandingPrincipal;

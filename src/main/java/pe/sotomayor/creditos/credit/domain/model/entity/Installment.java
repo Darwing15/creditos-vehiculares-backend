@@ -13,6 +13,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import pe.sotomayor.creditos.credit.domain.model.enumeration.InstallmentPaymentStatus;
 import pe.sotomayor.creditos.shared.error.ErrorCode;
+import pe.sotomayor.creditos.shared.exception.ConflictException;
 import pe.sotomayor.creditos.shared.exception.ValidationException;
 import pe.sotomayor.creditos.shared.persistence.SoftDeleteEntity;
 
@@ -23,11 +24,11 @@ import java.util.Objects;
 
 /**
  * Representa una cuota contractual perteneciente al cronograma
- * de pagos de un crédito formalizado.
+ * de pagos de un credito formalizado.
  *
- * <p>Conserva la composición financiera y la fecha de vencimiento
+ * <p>Conserva la composicion financiera y la fecha de vencimiento
  * determinadas al generar el cronograma. El importe contractual se
- * obtiene a partir del capital y del interés compensatorio, mientras
+ * obtiene a partir del capital y del interes compensatorio, mientras
  * que toda nueva cuota inicia con un saldo pendiente igual a dicho
  * importe.</p>
  *
@@ -117,7 +118,7 @@ public class Installment extends SoftDeleteEntity {
      * Crea una nueva cuota contractual con sus condiciones iniciales.
      *
      * <p>El importe total se deriva de la suma del capital y del
-     * interés compensatorio. El saldo pendiente inicia con el mismo
+     * interes compensatorio. El saldo pendiente inicia con el mismo
      * valor del importe contractual.</p>
      *
      * @param installmentNumber          número secuencial de la cuota
@@ -288,11 +289,33 @@ public class Installment extends SoftDeleteEntity {
      */
     public InstallmentPaymentStatus getPaymentStatus() {
 
-        return InstallmentPaymentStatus.PENDING;
+        if (balance.signum() == 0) {
+            return InstallmentPaymentStatus.PAID;
+        }
+        return balance.compareTo(amount) == 0
+                ? InstallmentPaymentStatus.PENDING
+                : InstallmentPaymentStatus.PARTIALLY_PAID;
     }
 
     /**
-     * Determina si la cuota se encuentra vencida en una fecha de evaluación.
+     * Aplica un abono monetario al saldo contractual de esta cuota.
+     *
+     * @param paidAmount importe recibido en la moneda del credito
+     * @return saldo contractual remanente
+     */
+    public BigDecimal applyPayment(BigDecimal paidAmount) {
+        if (paidAmount == null || paidAmount.signum() <= 0 || paidAmount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(ErrorCode.PAYMENT_INVALID_AMOUNT, "El importe debe ser positivo y tener hasta dos decimales.");
+        }
+        if (paidAmount.compareTo(balance) > 0) {
+            throw new ConflictException(ErrorCode.PAYMENT_EXCEEDS_BALANCE, "El importe supera el saldo contractual disponible.");
+        }
+        balance = balance.subtract(paidAmount.setScale(2));
+        return balance;
+    }
+
+    /**
+     * Determina si la cuota se encuentra vencida en una fecha de evaluacion.
      *
      * <p>Una cuota se considera vencida cuando su fecha contractual
      * de vencimiento es anterior a la fecha evaluada y conserva un

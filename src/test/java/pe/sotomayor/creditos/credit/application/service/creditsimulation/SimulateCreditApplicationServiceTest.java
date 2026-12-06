@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 class SimulateCreditApplicationServiceTest {
 
     private final SimulateCreditApplicationService service = new SimulateCreditApplicationService(
+            () -> 12,
             new DefaultCreditCalculator(), new InstallmentTermsCalculator(new DefaultInstallmentCalculator()));
 
     @Test

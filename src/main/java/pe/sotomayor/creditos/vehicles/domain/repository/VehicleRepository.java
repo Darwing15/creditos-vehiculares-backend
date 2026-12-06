@@ -107,6 +107,15 @@ public interface VehicleRepository extends BaseRepository<Vehicle> {
     );
 
     /**
+     * Consulta la unidad asociada a un credito visible en la sucursal.
+     *
+     * @param id       identificador interno del vehiculo
+     * @param branchId identificador de la sucursal
+     * @return vehiculo visible en la sucursal, si existe
+     */
+    Optional<Vehicle> findByIdAndBranchId(Long id, Long branchId);
+
+    /**
      * Consulta publica de la sucursal actual.
      */
     Optional<Vehicle> findByVehicleCodeAndBranchId(UUID code, Long branchId);

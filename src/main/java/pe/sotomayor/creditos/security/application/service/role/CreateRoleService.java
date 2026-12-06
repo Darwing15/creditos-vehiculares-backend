@@ -14,7 +14,6 @@ import pe.sotomayor.creditos.security.application.mapper.role.RoleMapper;
 import pe.sotomayor.creditos.security.application.usecase.role.CreateRoleUseCase;
 
 import pe.sotomayor.creditos.security.domain.model.entity.Role;
-import pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission;
 import pe.sotomayor.creditos.security.domain.repository.RoleRepository;
 
 import pe.sotomayor.creditos.security.infrastructure.security.service.SecurityWriteGate;
@@ -25,8 +24,8 @@ import pe.sotomayor.creditos.shared.exception.ConflictException;
  * Implementa el caso de uso para registrar nuevos roles en el sistema.
  *
  * <p>
- * Este servicio coordina la creación de un rol, delegando la persistencia al
- * repositorio y la conversión de objetos al mapper correspondiente.
+ * Este servicio coordina la creacion de un rol, delegando la persistencia al
+ * repositorio y la conversion de objetos al mapper correspondiente.
  * </p>
  *
  * @author DarwinG
@@ -52,7 +51,7 @@ public class CreateRoleService implements CreateRoleUseCase {
     @PreAuthorize("hasAuthority('security:roles:write')")
     public RoleResponse create(CreateRoleRequest request) {
 
-        securityWriteGate.begin(SecurityPermission.ROLES_WRITE);
+        securityWriteGate.beginRoleAdministration();
 
         if (roleRepository.existsByName(request.name())) {
             throw new ConflictException(

@@ -29,7 +29,13 @@ CROSS JOIN (
         ('vehicles:write'),
         ('credit-applications:read'),
         ('credit-applications:create'),
-        ('credit-applications:resolve')
+        ('credit-applications:resolve'),
+        ('cash:read'),
+        ('cash:write'),
+        ('payments:read'),
+        ('payments:write'),
+        ('settings:read'),
+        ('settings:write')
 ) AS p(permission)
 WHERE r.name = 'ADMIN'
   AND r.is_deleted = FALSE;

@@ -28,59 +28,55 @@ CREATE TABLE installments (
      Primary key
     -----------------------------------------------------*/
 
-    id BIGSERIAL,
+    id                              BIGSERIAL,
 
 
     /*-----------------------------------------------------
      Contractual schedule information
     -----------------------------------------------------*/
 
-    installment_number INTEGER NOT NULL,
+    installment_number              INTEGER NOT NULL,
 
-    due_date DATE NOT NULL,
+    due_date                        DATE NOT NULL,
 
-    principal_amount NUMERIC(12,2) NOT NULL,
+    principal_amount                NUMERIC(12,2) NOT NULL,
 
-    compensatory_interest_amount NUMERIC(12,2) NOT NULL,
+    compensatory_interest_amount    NUMERIC(12,2) NOT NULL,
 
-    amount NUMERIC(12,2) NOT NULL,
+    amount                          NUMERIC(12,2) NOT NULL,
 
-    outstanding_principal NUMERIC(12,2) NOT NULL,
+    outstanding_principal           NUMERIC(12,2) NOT NULL,
 
-    balance NUMERIC(12,2) NOT NULL,
+    balance                         NUMERIC(12,2) NOT NULL,
 
 
     /*-----------------------------------------------------
      Relationships
     -----------------------------------------------------*/
 
-    credit_id BIGINT NOT NULL,
+    credit_id                       BIGINT NOT NULL,
 
 
     /*-----------------------------------------------------
      Audit
     -----------------------------------------------------*/
 
-    created_by BIGINT,
+    created_by                      BIGINT,
 
-    updated_by BIGINT,
+    updated_by                      BIGINT,
 
-    created_at TIMESTAMPTZ
-        NOT NULL
-        DEFAULT CURRENT_TIMESTAMP,
+    created_at                      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    updated_at TIMESTAMPTZ,
+    updated_at                      TIMESTAMPTZ,
 
 
     /*-----------------------------------------------------
      Soft delete
     -----------------------------------------------------*/
 
-    deleted_at TIMESTAMPTZ,
+    deleted_at                      TIMESTAMPTZ,
 
-    is_deleted BOOLEAN
-        NOT NULL
-        DEFAULT FALSE,
+    is_deleted                      BOOLEAN NOT NULL DEFAULT FALSE,
 
 
     /*-----------------------------------------------------

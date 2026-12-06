@@ -12,6 +12,8 @@ import pe.sotomayor.creditos.credit.application.dto.creditsimulation.response.Cr
 
 import pe.sotomayor.creditos.credit.application.usecase.creditsimulation.SimulateCreditApplicationUseCase;
 
+import pe.sotomayor.creditos.credit.application.policy.CreditInstallmentLimit;
+
 import pe.sotomayor.creditos.credit.domain.service.CreditCalculator;
 
 import pe.sotomayor.creditos.credit.domain.service.installment.InstallmentTermsCalculator;
@@ -27,6 +29,7 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SimulateCreditApplicationService implements SimulateCreditApplicationUseCase {
+    private final CreditInstallmentLimit installmentLimit;
     private final CreditCalculator creditCalculator;
     private final InstallmentTermsCalculator installmentTermsCalculator;
 
@@ -38,6 +41,7 @@ public class SimulateCreditApplicationService implements SimulateCreditApplicati
      */
     @Override
     public CreditSimulationResponse simulate(CreditSimulationRequest request) {
+        installmentLimit.validate(request.installmentCount());
         BigDecimal financed = creditCalculator.calculateFinancedAmount(
                 request.vehiclePrice(), request.downPayment());
         BigDecimal rate = creditCalculator.calculateCompensatoryInterestRate(

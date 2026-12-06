@@ -4,23 +4,27 @@ Backend Java 21 y Spring Boot 3.5 con PostgreSQL, Flyway, JPA y seguridad JWT.
 
 ## Documentación
 
-- [Módulo Customers](src/main/java/pe/sotomayor/creditos/customers/README.md)
-- [Consulta DNI con Factiliza](docs/customers/factiliza-dni.md)
+- [Clientes paginados](docs/customers/clientes-listado-paginado.md) y [consulta DNI con Factiliza](docs/customers/factiliza-dni.md)
+- [Inventario paginado](docs/vehicles/inventario-listado-paginado.md)
+- [Solicitudes paginadas](docs/credit/solicitudes-listado-paginado.md), [responsable de resolución](docs/credit/responsable-resolucion.md), [formalización](docs/credit/formalizacion-propuesta.md) y [fechas e impresión](docs/credit/fechas-e-impresion.md)
+- [Cobranza de cuotas](docs/payments/cobranza.md) y [Caja](src/main/java/pe/sotomayor/creditos/cash/README.md)
+- [Dashboard](docs/reports/dashboard.md) y [reportes operativos](docs/reports/operativos.md)
+- [Configuración del sistema](docs/settings/configuracion.md) y [usuarios paginados](docs/security/usuarios-listado-paginado.md)
 - [Estándar de pruebas](docs/testing-standard.md)
 
-La documentación funcional y los ADR se mantienen también en los documentos de proyecto. El anexo técnico versionado describe el contrato implementado, sus parámetros y la operación cotidiana.
+La Guía de Arquitectura, el Domain Model, los ADR y las Reglas de Negocio se mantienen en los documentos de proyecto de `Group_S`. Los anexos del repositorio describen los contratos implementados, su configuración y operación.
 
 ## Configuración local
 
-La conexión a PostgreSQL, la clave JWT y las credenciales externas se configuran fuera del código. El archivo creditos-local.properties utilizado por el entorno debe estar cargado por la configuración de arranque; application.yaml no declara una importación automática con ese nombre.
+La conexión a PostgreSQL, la clave JWT y las credenciales externas se configuran fuera del código. Si el entorno usa `creditos-local.properties`, inclúyelo explícitamente en la configuración de arranque.
 
-Para Factiliza, configurar app.identity-lookup.token sin el prefijo Bearer y app.identity-lookup.enabled=true. Conservar el token únicamente en el archivo privado del backend y reiniciar al cambiarlo. Los ejemplos del anexo utilizan valores sintéticos, no credenciales reales.
+Para Factiliza, configura `app.identity-lookup.token` sin el prefijo `Bearer` y `app.identity-lookup.enabled=true`. Conserva el token en la configuración privada del backend y reinicia al cambiarlo.
 
-El límite mensual predeterminado de 100 expresa presupuesto local, no el saldo de la cuenta externa. Ajustarlo si existen consumos desde otros sistemas o el panel.
+El límite mensual predeterminado de 100 es el presupuesto local. Ajústalo si la cuenta externa también recibe consumos desde otros sistemas o el panel.
 
 ## Migraciones
 
-Flyway administra la evolución del esquema; Hibernate utiliza ddl-auto=validate. En instalaciones nuevas, la V10 ya no crea cuentas ni sucursales. La nueva V10 tiene un checksum distinto: **no despliegues este JAR sobre una base que tenga aplicada la V10 anterior**. La documentación explica la transición con conservación de datos en una base separada.
+Flyway administra el esquema y Hibernate usa `ddl-auto=validate`. V8 crea Cobranza, V9 consolida Caja, V10 crea la configuración global y V11 agrega la caché y los contadores de consulta de DNI. Revisa el historial Flyway del origen antes de actualizar una base con migraciones anteriores de distinto checksum o con versiones que ya no existen en el árbol actual. [Inicialización y despliegue](docs/inicializacion-y-despliegue.md)
 
 ## Inicialización y despliegue
 
@@ -38,16 +42,4 @@ Las pruebas de persistencia utilizan PostgreSQL aislado en Testcontainers y requ
 mvn -Dtest=LookupCustomerIdentityServiceTest clean test
 ```
 
-El conteo de pruebas se registra en evidencia fechada de entrega y no constituye una meta fija. La inicialización del mapper en esa prueba debe utilizar Mappers.getMapper(IdentityLookupMapper.class).
-
-## Listado paginado de clientes
-
-Consulta [contrato de inventario, resumen y pruebas](docs/vehicles/inventario-listado-paginado.md). El catálogo previo continúa disponible.
-
-## Inventario paginado
-
-Consulta [contrato de inventario, resumen y pruebas](docs/vehicles/inventario-listado-paginado.md). El catálogo previo continúa disponible.
-
-## Solicitudes paginadas
-
-Consulta [contrato y permisos de la búsqueda de solicitudes](docs/credit/solicitudes-listado-paginado.md). La ruta anterior continúa disponible para sus consumidores.
+Registra el conteo de pruebas en la evidencia fechada de cada entrega. La prueba de consulta inicializa el mapper con `Mappers.getMapper(IdentityLookupMapper.class)`.
