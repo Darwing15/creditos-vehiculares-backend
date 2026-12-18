@@ -6,7 +6,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import java.nio.charset.StandardCharsets;
+import pe.sotomayor.creditos.security.domain.model.PasswordPolicy;
 
 /**
  * Solicitud utilizada para actualizar la contraseña del usuario
@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
  * Contiene la contraseña actual del usuario y la nueva contraseña
  * que desea establecer. La identidad del usuario no forma parte de
  * esta solicitud, ya que se obtiene a partir del contexto de
- * autenticación administrado por Spring Security.
+ * autenticacion administrado por Spring Security.
  * </p>
  *
  * @param currentPassword contraseña actual
@@ -31,8 +31,8 @@ public record ChangePasswordRequest(
 
         @NotBlank(message = "La nueva contraseña es obligatoria.")
         @Size(
-                min = 15,
-                max = 72,
+                min = PasswordPolicy.MIN_LENGTH,
+                max = PasswordPolicy.BCRYPT_MAX_BYTES,
                 message = "La nueva contraseña debe tener entre 15 y 72 caracteres."
         )
         String newPassword
@@ -50,7 +50,6 @@ public record ChangePasswordRequest(
     @AssertTrue(
             message = "La contraseña no puede superar 72 bytes en UTF-8.")
     public boolean isNewPasswordWithinBcryptLimit() {
-        return newPassword == null
-                || newPassword.getBytes(StandardCharsets.UTF_8).length <= 72;
+        return PasswordPolicy.fitsBcrypt(newPassword);
     }
 }

@@ -226,6 +226,11 @@ CREATE TABLE users (
     password            VARCHAR(255) NOT NULL,
     token_version       BIGINT NOT NULL DEFAULT 1 CHECK (token_version >= 1),
 
+    -- Recuperacion de contrasenia
+    password_reset_token_hash    VARCHAR(64),
+    password_reset_expires_at    TIMESTAMPTZ,
+    password_reset_token_version BIGINT,
+
     role_id             BIGINT NOT NULL,
     branch_id           BIGINT NOT NULL,
 
@@ -264,6 +269,15 @@ CREATE TABLE users (
     CONSTRAINT chk_users_password_not_empty
         CHECK (length(trim(password)) > 0),
 
+    CONSTRAINT chk_users_password_reset_fields
+        CHECK (
+            (password_reset_token_hash IS NULL AND password_reset_expires_at IS NULL
+                AND password_reset_token_version IS NULL)
+            OR
+            (password_reset_token_hash IS NOT NULL AND password_reset_expires_at IS NOT NULL
+                AND password_reset_token_version IS NOT NULL)
+        ),
+
     CONSTRAINT chk_users_soft_delete
         CHECK (
             (deleted_at IS NULL AND is_deleted = FALSE)
@@ -288,6 +302,10 @@ CREATE INDEX idx_users_branch_active
     ON users(branch_id, is_active)
     WHERE is_deleted = FALSE;
 
+CREATE UNIQUE INDEX uk_users_password_reset_token_hash
+    ON users (password_reset_token_hash)
+    WHERE password_reset_token_hash IS NOT NULL;
+
 -- ==========================================================
 -- USERS COMMENTS
 -- ==========================================================
@@ -306,6 +324,21 @@ COMMENT ON COLUMN users.email IS
 
 COMMENT ON COLUMN users.password IS
 'BCrypt password hash; not reversible encryption.';
+
+COMMENT ON COLUMN users.password_reset_token_hash IS
+'SHA-256 hash of the password reset token. NULL when no token is stored.';
+
+COMMENT ON COLUMN users.password_reset_expires_at IS
+'Expiration timestamp of the password reset token.';
+
+COMMENT ON COLUMN users.password_reset_token_version IS
+'User token version recorded when the password reset token was issued.';
+
+COMMENT ON CONSTRAINT chk_users_password_reset_fields ON users IS
+'The password reset token hash, expiration and token version are set or cleared together.';
+
+COMMENT ON INDEX uk_users_password_reset_token_hash IS
+'Enforces uniqueness of stored password reset token hashes and supports token lookup.';
 
 COMMENT ON COLUMN users.role_id IS
 'Reference to the assigned role.';

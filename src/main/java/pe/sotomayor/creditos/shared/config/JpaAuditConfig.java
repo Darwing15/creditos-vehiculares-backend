@@ -4,14 +4,16 @@ import org.springframework.context.annotation.Configuration;
 
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 
+import pe.sotomayor.creditos.shared.persistence.BaseEntity;
+
 /**
- * Configuración de auditoría automática para entidades JPA.
+ * Configuracion de auditoria automatica para entidades JPA.
  *
  * <p>
  * Habilita el mecanismo de Spring Data JPA Auditing,
- * permitiendo completar automáticamente los campos definidos
- * en {@link pe.sotomayor.creditos.shared.persistence.BaseEntity}
- * como fechas de creación, modificación y usuarios responsables.
+ * permitiendo completar automaticamente los campos definidos
+ * en {@link BaseEntity}
+ * como fechas de creacion, modificacion y usuarios responsables.
  * </p>
  *
  * @author DarwinG

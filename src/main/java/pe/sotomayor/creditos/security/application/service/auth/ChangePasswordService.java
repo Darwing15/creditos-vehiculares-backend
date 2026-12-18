@@ -16,6 +16,7 @@ import pe.sotomayor.creditos.security.application.dto.auth.request.ChangePasswor
 
 import pe.sotomayor.creditos.security.application.usecase.auth.ChangePasswordUseCase;
 
+import pe.sotomayor.creditos.security.domain.model.PasswordPolicy;
 import pe.sotomayor.creditos.security.domain.repository.UserRepository;
 
 import pe.sotomayor.creditos.security.infrastructure.security.service.CurrentSecurityPrincipal;
@@ -24,14 +25,13 @@ import pe.sotomayor.creditos.shared.error.ErrorCode;
 import pe.sotomayor.creditos.shared.exception.PasswordReuseException;
 import pe.sotomayor.creditos.shared.exception.ValidationException;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
  * Cambia la contraseña de la cuenta autenticada y revoca sus tokens previos.
  *
- * <p>Reemplaza la búsqueda por correo con identidad estable, verifica tv y realiza
- * hash y revocación en la misma transacción. Requiere rowVersion.</p>
+ * <p>Reemplaza la busqueda por correo con identidad estable, verifica tv y realiza
+ * hash y revocacion en la misma transaccion. Requiere rowVersion.</p>
  *
  * @author DarwinG
  */
@@ -56,16 +56,16 @@ public class ChangePasswordService implements ChangePasswordUseCase {
     private final CurrentSecurityPrincipal current;
 
     /**
-     * Comprueba contraseña actual, evita reutilización y revoca los tokens emitidos.
+     * Comprueba contraseña actual, evita reutilizacion y revoca los tokens emitidos.
      *
-     * <p>El request debe superar @Valid y la política de longitud del DTO antes de
-     * invocar este caso de uso desde MVC. Otros adaptadores deben cumplir esa precondición.</p>
+     * <p>El request debe superar @Valid y la politica de longitud del DTO antes de
+     * invocar este caso de uso desde MVC. Otros adaptadores deben cumplir esa precondicion.</p>
      *
-     * @param request contraseña actual y nueva, sin normalización ni recortes
-     * @throws BadCredentialsException           si la sesión o contraseña actual no son válidas
+     * @param request contraseña actual y nueva, sin normalizacion ni recortes
+     * @throws BadCredentialsException           si la sesion o contraseña actual no son validas
      * @throws ValidationException               si la nueva contraseña supera 72 bytes UTF-8
      * @throws PasswordReuseException            si la nueva contraseña coincide con la actual
-     * @throws OptimisticLockingFailureException si una escritura concurrente impide guardar la versión leída
+     * @throws OptimisticLockingFailureException si una escritura concurrente impide guardar la version leida
      */
     @Override
     public void changePassword(ChangePasswordRequest request) {
@@ -78,7 +78,7 @@ public class ChangePasswordService implements ChangePasswordUseCase {
                 || !encoder.matches(request.currentPassword(), user.getPassword())) {
             throw new BadCredentialsException("No se pudo validar la contraseña actual.");
         }
-        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+        if (!PasswordPolicy.fitsBcrypt(request.newPassword())) {
             throw new ValidationException(ErrorCode.VALIDATION_ERROR,
                     "La contraseña excede los 72 bytes permitidos por BCrypt.");
         }

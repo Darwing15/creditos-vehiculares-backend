@@ -14,12 +14,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuración de OpenAPI utilizada para documentar
+ * Configuracion de OpenAPI utilizada para documentar
  * los servicios REST del sistema.
  *
  * <p>
- * Define la información general de la API y el esquema
- * de autenticación JWT utilizado por los endpoints
+ * Define la informacion general de la API y el esquema
+ * de autenticacion JWT utilizado por los endpoints
  * protegidos.
  * </p>
  *
@@ -37,9 +37,9 @@ public class OpenApiConfig {
     private String applicationName;
 
     /**
-     * Configura la especificación OpenAPI.
+     * Configura la especificacion OpenAPI.
      *
-     * @return configuración principal de OpenAPI
+     * @return configuracion principal de OpenAPI
      */
     @Bean
     public OpenAPI openAPI() {
@@ -59,7 +59,7 @@ public class OpenApiConfig {
     }
 
     /**
-     * Información general de la API.
+     * Informacion general de la API.
      */
     private Info apiInfo() {
 
@@ -77,7 +77,7 @@ public class OpenApiConfig {
                 .contact(
                         new Contact()
                                 .name("Raul Sotomayor")
-                                .email("raul@sotomayor.pe"))
+                                .email("sasoyor@gmail.com"))
 
                 .license(
                         new License()
@@ -86,7 +86,7 @@ public class OpenApiConfig {
     }
 
     /**
-     * Configura el esquema de autenticación Bearer JWT.
+     * Configura el esquema de autenticacion Bearer JWT.
      */
     private SecurityScheme securityScheme() {
 

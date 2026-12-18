@@ -21,16 +21,18 @@ import lombok.experimental.SuperBuilder;
 
 import pe.sotomayor.creditos.shared.persistence.ActivatableEntity;
 
+import java.time.Instant;
+
 /**
  * Representa un usuario del sistema.
  *
  * <p>
- * Un usuario es una persona autorizada para acceder a la aplicación.
+ * Un usuario es una persona autorizada para acceder a la aplicacion.
  * Cada usuario pertenece a un rol de seguridad y a una sucursal.
  * </p>
  *
  * <p>
- * La autenticación se realiza mediante correo electrónico y contraseña.
+ * La autenticacion se realiza mediante correo electronico y contraseña.
  * </p>
  *
  * @author DarwinG
@@ -57,10 +59,10 @@ public class User extends ActivatableEntity {
     private String fullName;
 
     /**
-     * Correo electrónico del usuario.
+     * Correo electronico del usuario.
      * <p>
-     * Debe ser único dentro del sistema y será utilizado
-     * como identificador para el inicio de sesión.
+     * Debe ser unico dentro del sistema y sera utilizado
+     * como identificador para el inicio de sesion.
      */
     @NotBlank
     @Email
@@ -77,7 +79,7 @@ public class User extends ActivatableEntity {
      * Contraseña cifrada del usuario.
      * <p>
      * El valor almacenado corresponde al resultado del
-     * algoritmo de cifrado utilizado por la aplicación.
+     * algoritmo de cifrado utilizado por la aplicacion.
      */
     @NotBlank
     @Size(max = 255)
@@ -89,8 +91,8 @@ public class User extends ActivatableEntity {
     private String password;
 
     /**
-     * Versión de revocación de sesiones. Los JWT anteriores dejan de ser válidos
-     * al incrementar este valor; el valor inicial también se aplica al builder.
+     * Version de revocacion de sesiones. Los JWT anteriores dejan de ser validos
+     * al incrementar este valor; el valor inicial tambien se aplica al builder.
      */
     @Builder.Default
     @Column(
@@ -98,6 +100,27 @@ public class User extends ActivatableEntity {
             nullable = false
     )
     private Long tokenVersion = 1L;
+
+    /**
+     * Huella SHA-256 del enlace de recuperacion vigente.
+     */
+    @Column(
+            name = "password_reset_token_hash",
+            length = 64
+    )
+    private String passwordResetTokenHash;
+
+    /**
+     * Instante a partir del cual se rechaza el enlace.
+     */
+    @Column(name = "password_reset_expires_at")
+    private Instant passwordResetExpiresAt;
+
+    /**
+     * Version de seguridad de la cuenta al emitir el enlace.
+     */
+    @Column(name = "password_reset_token_version")
+    private Long passwordResetTokenVersion;
 
     /**
      * Rol asignado al usuario.
@@ -120,24 +143,41 @@ public class User extends ActivatableEntity {
     private Branch branch;
 
     /**
-     * Versión de concurrencia administrada por Hibernate; una escritura basada en
-     * una versión anterior se rechaza para evitar la pérdida de cambios.
+     * Version de concurrencia administrada por Hibernate; una escritura basada en
+     * una version anterior se rechaza para evitar la perdida de cambios.
      */
     @Version
     @Column(name = "row_version", nullable = false)
     private Long rowVersion;
 
     /**
-     * Incrementa la versión que deben presentar los tokens del usuario.
+     * Comprueba los estados que permiten iniciar sesion o recuperar la cuenta.
      *
-     * <p>El servicio debe persistir el cambio en su transacción para que la
-     * revocación sea visible. Se utiliza cuando cambia la contraseña, se cierran
-     * sesiones o se modifica información de seguridad que exige una nueva sesión.
-     * No sustituye la versión de concurrencia JPA.</p>
+     * @return si el usuario y sus relaciones permiten autenticacion
+     */
+    public boolean isAvailableForAuthentication() {
+        return Boolean.TRUE.equals(getActive())
+                && Boolean.FALSE.equals(getDeleted())
+                && role != null && Boolean.FALSE.equals(role.getDeleted())
+                && branch != null && Boolean.TRUE.equals(branch.getActive())
+                && Boolean.FALSE.equals(branch.getDeleted())
+                && tokenVersion != null && tokenVersion > 0;
+    }
+
+    /**
+     * Incrementa la version que deben presentar los tokens del usuario.
+     *
+     * <p>El servicio debe persistir el cambio en su transaccion para que la
+     * revocacion sea visible. Se utiliza cuando cambia la contraseña, se cierran
+     * sesiones o se modifica informacion de seguridad que exige una nueva sesion.
+     * No sustituye la version de concurrencia JPA.</p>
      */
     public void increaseTokenVersion() {
 
         this.tokenVersion++;
+        this.passwordResetTokenHash = null;
+        this.passwordResetExpiresAt = null;
+        this.passwordResetTokenVersion = null;
     }
 
 }

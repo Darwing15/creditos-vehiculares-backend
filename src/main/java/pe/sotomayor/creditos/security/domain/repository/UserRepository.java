@@ -29,11 +29,11 @@ import java.util.Optional;
 public interface UserRepository extends BaseRepository<User> {
 
     /**
-     * Consulta solo el nombre actual de un usuario no eliminado, aunque esté inactivo.
+     * Consulta solo el nombre actual de un usuario no eliminado, aunque este inactivo.
      * El llamador debe comprobar previamente el acceso al recurso que referencia al usuario.
      *
      * @param id identificador interno del usuario
-     * @return nombre visible o vacío cuando el usuario no está disponible
+     * @return nombre visible o vacio cuando el usuario no está disponible
      */
     @Query("select u.fullName from User u where u.id = :id and u.deleted = false")
     Optional<String> findVisibleNameById(@Param("id") Long id);
@@ -224,5 +224,14 @@ public interface UserRepository extends BaseRepository<User> {
     @Query("select u from User u where u.id = :id")
     Optional<User> findForAuthenticationById(
             @Param("id") Long id);
+
+    /**
+     * Recupera una cuenta y las relaciones necesarias para validar su recuperacion.
+     *
+     * @param passwordResetTokenHash huella hexadecimal del enlace
+     * @return cuenta asociada a la huella, si existe
+     */
+    @EntityGraph(attributePaths = {"role", "branch"})
+    Optional<User> findByPasswordResetTokenHash(String passwordResetTokenHash);
 
 }

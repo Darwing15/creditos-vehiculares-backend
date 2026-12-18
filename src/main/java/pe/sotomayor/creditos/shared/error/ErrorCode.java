@@ -162,11 +162,17 @@ public enum ErrorCode {
     PAYMENT_NOT_FOUND,
 
     PAYMENT_ALREADY_APPLIED,
+
     PAYMENT_INVALID_AMOUNT,
+
     PAYMENT_EXCEEDS_BALANCE,
+
     PAYMENT_INSTALLMENT_NOT_DUE,
+
     PAYMENT_METHOD_INVALID,
+
     PAYMENT_REQUEST_CONFLICT,
+
     PAYMENT_CASH_SESSION_REQUIRED,
 
     // ==========================================================
@@ -192,7 +198,14 @@ public enum ErrorCode {
     // ==========================================================
 
     VALIDATION_ERROR,
-    /** El conjunto filtrado supera el límite de filas de una exportación. */
+
+    /**
+     * El enlace de restablecimiento es invalido, vencio o ya se utilizo.
+     */
+    PASSWORD_RESET_TOKEN_INVALID,
+    /**
+     * El conjunto filtrado supera el limite de filas de una exportacion.
+     */
     REPORT_EXPORT_LIMIT_EXCEEDED,
 
     RESOURCE_NOT_FOUND,
@@ -209,12 +222,19 @@ public enum ErrorCode {
     CONCURRENT_MODIFICATION,
 
     CONTRACT_TEMPLATE_INVALID,
+
     CONTRACT_TEMPLATE_PREVIEW_UNAVAILABLE,
+
     CREDIT_CONTRACT_UNAVAILABLE,
+
     CREDIT_CONTRACT_DATES_INVALID,
+
     CREDIT_CONTRACT_FIELDS_INVALID,
+
     CREDIT_CONTRACT_SIGNATURE_INVALID,
+
     CREDIT_CONTRACT_PDF_INVALID,
+
     CREDIT_CONTRACT_ALREADY_ARCHIVED,
 
     /**
