@@ -3,7 +3,13 @@ package pe.sotomayor.creditos.reports.integration;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,18 +18,22 @@ import pe.sotomayor.creditos.credit.domain.model.enumeration.FinancingCurrency;
 import pe.sotomayor.creditos.reports.application.dto.response.DashboardPayment;
 import pe.sotomayor.creditos.reports.application.dto.response.DashboardResponse.MonthlySales;
 import pe.sotomayor.creditos.reports.application.query.DashboardQuery;
+import pe.sotomayor.creditos.security.domain.model.enumeration.SecurityPermission;
 import pe.sotomayor.creditos.support.PostgresTestContainer;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 @SpringBootTest(properties = "spring.security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 @Import(PostgresTestContainer.class)
+@AutoConfigureMockMvc
 @Transactional
 class DashboardPersistenceTest {
 
@@ -34,7 +44,14 @@ class DashboardPersistenceTest {
     private JdbcTemplate jdbc;
     @Autowired
     private DashboardQuery query;
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private ObjectMapper json;
 
+    /**
+     * Verifica la proyeccion autorizada y el limite mensual en hora de Lima.
+     */
     @Test
     void shouldProjectOnlyBranchCreditsAndPaymentsUsingLimaMonthBoundaries() {
 
@@ -65,10 +82,10 @@ class DashboardPersistenceTest {
 
         /* Act */
 
-        var credits = query.credits(branch, DATE, LIMA);
-        var collections = query.collections(branch, DATE, LIMA);
-        var page = query.payments(branch, 1, 1);
-        long totalPayments = query.countPayments(branch);
+        var credits = query.credits(List.of(branch), DATE, LIMA);
+        var collections = query.collections(List.of(branch), DATE, LIMA);
+        var page = query.payments(List.of(branch), 1, 1);
+        long totalPayments = query.countPayments(List.of(branch));
 
         /* Assert */
 
@@ -103,6 +120,9 @@ class DashboardPersistenceTest {
         assertThat(totalPayments).isEqualTo(3);
     }
 
+    /**
+     * Devuelve indicadores en cero para una sola sede sin movimientos.
+     */
     @Test
     void shouldReturnZeroesAndEmptyPaymentsWhenTheBranchHasNoOperations() {
 
@@ -112,9 +132,9 @@ class DashboardPersistenceTest {
 
         /* Act */
 
-        var credits = query.credits(branch, DATE, LIMA);
-        var collections = query.collections(branch, DATE, LIMA);
-        var payments = query.payments(branch, 20, 0);
+        var credits = query.credits(List.of(branch), DATE, LIMA);
+        var collections = query.collections(List.of(branch), DATE, LIMA);
+        var payments = query.payments(List.of(branch), 20, 0);
 
         /* Assert */
 
@@ -180,5 +200,95 @@ class DashboardPersistenceTest {
                 values (?, ?, gen_random_uuid(), ?, 0, ?, 'TRANSFER', 'OPERACION-PRUEBA', ?, ?)
                 """, code, installment, BigDecimal.valueOf(amount), currency, OffsetDateTime.parse(paidAt), actor);
         return code;
+    }
+
+    /**
+     * Impide ampliar la sesion manipulando el resumen o el historial.
+     */
+    @Test
+    @WithMockUser(authorities = {"payments:read", "credit-applications:read"})
+    void shouldDenyExplicitSelectionWithoutMultiBranchPermission() throws Exception {
+        /* Arrange */
+        var summary = get("/api/dashboard").param("branch", "ALL");
+        var history = get("/api/dashboard/payments").param("branch", Long.toString(createBranch()));
+
+        /* Act */
+        var first = mvc.perform(summary).andReturn().getResponse();
+        var second = mvc.perform(history).andReturn().getResponse();
+
+        /* Assert */
+        assertThat(first.getStatus()).isEqualTo(403);
+        assertThat(second.getStatus()).isEqualTo(403);
+    }
+
+    /**
+     * Verifica el consolidado, la seleccion de una sede y la exclusion de sedes eliminadas.
+     */
+    @Test
+    @WithMockUser(authorities = {"payments:read", "dashboard:all-branches"})
+    void shouldConsolidateOnlyVisibleBranchesAndAuthorizedMetrics() throws Exception {
+        /* Arrange */
+        long actor = jdbc.queryForObject("select id from users where email='admin@example.invalid'", Long.class);
+        long central = createBranch();
+        long inactive = createBranch();
+        long deleted = createBranch();
+        for (long branch : List.of(central, inactive, deleted)) {
+            var id = createInstallment(branch, actor, "PEN", "ACTIVE", "2026-11-01T05:00:00Z", DATE, 4900);
+            recordPayment(id, actor, "PEN", "2026-11-30T16:00:00Z", 100);
+        }
+        jdbc.update("update branches set name='HISTÓRICA', is_active=false where id=?", inactive);
+        jdbc.update("update branches set is_deleted=true, is_active=false, deleted_at=now() where id=?", deleted);
+
+        /* Act */
+        var options = mvc.perform(get("/api/dashboard/branches")).andReturn().getResponse();
+        var all = mvc.perform(get("/api/dashboard").param("branch", "ALL")).andReturn().getResponse();
+        var one = mvc.perform(get("/api/dashboard/payments").param("branch", String.valueOf(inactive)))
+                .andReturn().getResponse();
+        var denied = mvc.perform(get("/api/dashboard").param("branch", String.valueOf(deleted)))
+                .andReturn().getResponse();
+        var both = query.credits(List.of(central, inactive), DATE, LIMA);
+
+        /* Assert */
+        assertThat(options.getStatus()).isEqualTo(200);
+        var names = json.readTree(options.getContentAsByteArray());
+        assertThat(names.findValuesAsText("id")).contains(String.valueOf(inactive)).doesNotContain(String.valueOf(deleted));
+        assertThat(names.findValues("address")).isEmpty();
+        assertThat(all.getStatus()).isEqualTo(200);
+        var response = json.readTree(all.getContentAsByteArray());
+        assertThat(response.path("credit").isNull()).isTrue();
+        assertThat(response.at("/collections/recentPayments").size()).isEqualTo(2);
+        assertThat(one.getStatus()).isEqualTo(200);
+        var payments = json.readTree(one.getContentAsByteArray());
+        assertThat(payments.path("totalElements").asLong()).isEqualTo(1);
+        assertThat(payments.at("/items/0/branchName").asText()).isEqualTo("HISTÓRICA");
+        assertThat(denied.getStatus()).isEqualTo(404);
+        assertThat(both.totalSales()).isEqualTo(2);
+        assertThat(both.monthlySales().getLast().pen()).isEqualByComparingTo("13000");
+    }
+
+    /**
+     * Comprueba que el ADMIN de prueba tenga el catalogo completo y sea el unico
+     * rol inicial con acceso multisede en una base nueva.
+     */
+    @Test
+    void shouldGrantAllPermissionsOnlyToAdminInTestFixture() {
+        /* Arrange */
+        var expected = SecurityPermission.authorities();
+        var adminSql = """
+                SELECT p.permission FROM role_permissions p JOIN roles r ON r.id = p.role_id
+                WHERE r.name = 'ADMIN'
+                """;
+        var multiBranchSql = """
+                SELECT r.name FROM roles r JOIN role_permissions p ON p.role_id = r.id
+                WHERE p.permission = 'dashboard:all-branches'
+                """;
+
+        /* Act */
+        var adminPermissions = jdbc.queryForList(adminSql, String.class);
+        var multiBranchRoles = jdbc.queryForList(multiBranchSql, String.class);
+
+        /* Assert */
+        assertThat(adminPermissions).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(multiBranchRoles).containsExactly("ADMIN");
     }
 }

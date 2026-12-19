@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pe.sotomayor.creditos.payments.application.dto.request.CollectionBand;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionPage;
+import pe.sotomayor.creditos.payments.application.dto.response.UpcomingPage;
 import pe.sotomayor.creditos.payments.application.query.CollectionQuery;
 import pe.sotomayor.creditos.payments.application.usecase.ListCollectionsUseCase;
 
@@ -18,7 +19,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * Calcula los limites de la fecha comercial con el reloj compartido.
+ * Calcula los limites de la cartera y de los avisos con el reloj comercial de Lima.
  *
  * @author DarwinG
  */
@@ -33,6 +34,9 @@ public class ListCollectionsService implements ListCollectionsUseCase {
     private final CollectionQuery query;
     private final Clock clock;
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public CollectionPage list(
             String search,
@@ -49,6 +53,21 @@ public class ListCollectionsService implements ListCollectionsUseCase {
                 date.plusDays(1).atStartOfDay(LIMA).toOffsetDateTime(),
                 search.strip(),
                 band,
+                page,
+                size
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public UpcomingPage upcoming(int page, int size) {
+        var today = LocalDate.now(clock.withZone(LIMA));
+        return query.upcoming(
+                branches.getCurrentBranchId(),
+                today,
+                today.plusDays(7),
                 page,
                 size
         );

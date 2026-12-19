@@ -354,4 +354,47 @@ class PaymentPersistenceTest {
         var request = new FormalizeCreditRequest(OffsetDateTime.parse("2026-10-15T15:00:00Z"), dueDate, true);
         return formalizations.formalize(applicationCode, request).creditCode();
     }
+
+    /**
+     * Incluye hoy y el septimo día, con saldo actualizado, sin incluir cuotas de otra sede.
+     */
+    @Test
+    void shouldListOnlyUpcomingBalancesInTheLimaWindow() {
+
+        /* Arrange */
+
+        var partial = createCredit("HOY", FinancingCurrency.PEN, TODAY);
+        var settled = createCredit("PAGADA", FinancingCurrency.PEN, TODAY);
+        payments.register(partial, 1, transfer("25.50"));
+        payments.register(settled, 1, transfer("5000.00"));
+        createCredit("AYER", FinancingCurrency.PEN, TODAY.minusDays(1));
+        createCredit("LIMITE", FinancingCurrency.USD, TODAY.plusDays(7));
+        createCredit("POSTERIOR", FinancingCurrency.USD, TODAY.plusDays(8));
+        long other = createBranch();
+        when(branches.getCurrentBranchId()).thenReturn(other);
+        createCredit("OTRA SEDE", FinancingCurrency.PEN, TODAY.plusDays(1));
+        when(branches.getCurrentBranchId()).thenReturn(branchId);
+
+        /* Act */
+
+        var count = collections.upcoming(0, 0);
+        var first = collections.upcoming(0, 1);
+        var second = collections.upcoming(1, 1);
+        var empty = collections.upcoming(Integer.MAX_VALUE, 50);
+
+        /* Assert */
+
+        assertThat(count.date()).isEqualTo(TODAY);
+        assertThat(count.totalElements()).isEqualTo(2);
+        assertThat(count.items()).isEmpty();
+        assertThat(first.items()).singleElement().satisfies(item -> {
+            assertThat(item.customerName()).isEqualTo("HOY");
+            assertThat(item.balance()).isEqualByComparingTo("4974.50");
+        });
+        assertThat(second.items()).singleElement().satisfies(item -> {
+            assertThat(item.dueDate()).isEqualTo(TODAY.plusDays(7));
+            assertThat(item.currency()).isEqualTo(FinancingCurrency.USD);
+        });
+        assertThat(empty.items()).isEmpty();
+    }
 }

@@ -35,7 +35,8 @@ CROSS JOIN (
         ('payments:read'),
         ('payments:write'),
         ('settings:read'),
-        ('settings:write')
+        ('settings:write'),
+        ('dashboard:all-branches')
 ) AS p(permission)
 WHERE r.name = 'ADMIN'
   AND r.is_deleted = FALSE;

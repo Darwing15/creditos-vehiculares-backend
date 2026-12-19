@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  */
 public enum SecurityPermission {
     /**
-     * Permite consultar los usuarios de la administración central.
+     * Permite consultar los usuarios de la administracion central.
      */
     USERS_READ("security:users:read"),
     /**
@@ -25,15 +25,15 @@ public enum SecurityPermission {
      */
     USERS_WRITE("security:users:write"),
     /**
-     * Permite asignar un rol; se exige además de la escritura de usuarios.
+     * Permite asignar un rol; se exige ademas de la escritura de usuarios.
      */
     USERS_ASSIGN_ROLE("security:users:assign-role"),
     /**
-     * Permite consultar roles, sus permisos y el catálogo de autoridades.
+     * Permite consultar roles, sus permisos y el catalogo de autoridades.
      */
     ROLES_READ("security:roles:read"),
     /**
-     * Permite gestionar metadatos y desactivación de roles, sin conceder permisos.
+     * Permite gestionar metadatos y desactivacion de roles, sin conceder permisos.
      */
     ROLES_WRITE("security:roles:write"),
     /**
@@ -41,7 +41,7 @@ public enum SecurityPermission {
      */
     ROLES_MANAGE_PERMISSIONS("security:roles:manage-permissions"),
     /**
-     * Permite consultar las sucursales del módulo administrativo.
+     * Permite consultar las sucursales del modulo administrativo.
      */
     BRANCHES_READ("security:branches:read"),
     /**
@@ -80,34 +80,47 @@ public enum SecurityPermission {
 
     CASH_WRITE("cash:write"),
 
-    /** Permite consultar la cartera de la sucursal. */
+    /**
+     * Permite consultar la cartera de la sucursal.
+     */
     PAYMENTS_READ("payments:read"),
 
-    /** Permite registrar pagos de cuotas de la sucursal. */
+    /**
+     * Permite registrar pagos de cuotas de la sucursal.
+     */
     PAYMENTS_WRITE("payments:write"),
 
-    /** Consulta la configuración global. */
+    /**
+     * Consulta la configuracion global.
+     */
     SETTINGS_READ("settings:read"),
 
-    /** Edita la configuración global. */
-    SETTINGS_WRITE("settings:write");
+    /**
+     * Edita la configuracion global.
+     */
+    SETTINGS_WRITE("settings:write"),
 
     /**
-     * Código persistido y comparado literalmente al evaluar una autorización.
+     * Amplia unicamente las lecturas autorizadas del Dashboard a otras sedes.
+     */
+    DASHBOARD_ALL_BRANCHES("dashboard:all-branches");
+
+    /**
+     * Codigo persistido y comparado literalmente al evaluar una autorizacion.
      */
     private final String authority;
 
     /**
-     * Asocia una constante Java con su código de autorización estable.
+     * Asocia una constante Java con su codigo de autorizacion estable.
      *
-     * @param authority código definido por el catálogo del módulo
+     * @param authority codigo definido por el catalogo del modulo
      */
     SecurityPermission(String authority) {
         this.authority = authority;
     }
 
     /**
-     * Obtiene el código utilizado en persistencia, respuestas y Spring Security.
+     * Obtiene el codigo utilizado en persistencia, respuestas y Spring Security.
      *
      * @return autoridad exacta de este permiso
      */
@@ -116,9 +129,9 @@ public enum SecurityPermission {
     }
 
     /**
-     * Obtiene una colección inmutable con todas las autoridades admitidas.
+     * Obtiene una coleccion inmutable con todas las autoridades admitidas.
      *
-     * @return catálogo completo sin duplicados
+     * @return catalogo completo sin duplicados
      */
     public static Set<String> authorities() {
         return Arrays.stream(values())

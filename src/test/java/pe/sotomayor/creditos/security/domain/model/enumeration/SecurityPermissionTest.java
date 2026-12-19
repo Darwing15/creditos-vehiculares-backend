@@ -9,6 +9,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 class SecurityPermissionTest {
 
+    /**
+     * Comprueba las autoridades exactas y la inmutabilidad del catalogo.
+     */
     @Test
     void shouldExposeExactImmutableCatalogWhenAuthoritiesAreRequested() throws Exception {
         /* Arrange */
@@ -33,7 +36,8 @@ class SecurityPermissionTest {
                 "payments:read",
                 "payments:write",
                 "settings:read",
-                "settings:write"
+                "settings:write",
+                "dashboard:all-branches"
         );
 
         /* Act */

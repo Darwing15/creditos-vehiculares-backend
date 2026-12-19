@@ -28,5 +28,10 @@ public interface OperationalReportQuery {
      *
      * @author DarwinG
      */
-    record Filter(long branchId, OffsetDateTime start, OffsetDateTime endExclusive, LocalDate cutoff) {}
+    record Filter(
+            long branchId,
+            OffsetDateTime start,
+            OffsetDateTime endExclusive,
+            LocalDate cutoff) {
+    }
 }

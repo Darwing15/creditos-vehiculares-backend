@@ -449,7 +449,8 @@ CREATE TABLE role_permissions (
         'payments:read',
         'payments:write',
         'settings:read',
-        'settings:write'
+        'settings:write',
+        'dashboard:all-branches'
     ))
 );
 

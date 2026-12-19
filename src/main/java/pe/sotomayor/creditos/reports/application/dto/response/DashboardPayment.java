@@ -9,12 +9,13 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Datos de un pago aplicado, sin referencias bancarias ni datos de contacto.
+ * Datos de un pago aplicado y su sede de origen, sin referencias bancarias ni datos de contacto.
  *
  * @author DarwinG
  */
 public record DashboardPayment(
         UUID code,
+        String branchName,
         String customerName,
         String creditNumber,
         int installmentNumber,

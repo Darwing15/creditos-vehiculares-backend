@@ -2,12 +2,13 @@ package pe.sotomayor.creditos.payments.application.query;
 
 import pe.sotomayor.creditos.payments.application.dto.request.CollectionBand;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionPage;
+import pe.sotomayor.creditos.payments.application.dto.response.UpcomingPage;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 /**
- * Puerto de lectura paginada para la cartera de la sucursal.
+ * Puerto de lectura paginada para la cartera y los avisos de la sucursal.
  *
  * @author DarwinG
  */
@@ -36,4 +37,10 @@ public interface CollectionQuery {
             int page,
             int size
     );
+
+    /**
+     * Devuelve avisos de una sede entre ambas fechas inclusive.
+     * Si el tamaño es cero, solo consulta la cantidad de cuotas.
+     */
+    UpcomingPage upcoming(long branchId, LocalDate today, LocalDate through, int page, int size);
 }

@@ -13,6 +13,12 @@ Cobranza consulta cuotas exigibles de la sucursal autenticada y registra abonos 
 | `page` | Índice desde 0. Valor predeterminado 0. |
 | `size` | De 1 a 100. Valor predeterminado 20. |
 
+## Campana de vencimientos
+
+`GET /api/collections/upcoming?page=0&size=8` requiere `payments:read`. Devuelve `date`, `totalElements` e `items` con cliente, número de crédito y cuota, fecha, moneda y saldo. La página comienza en cero. El tamaño predeterminado es 10, el máximo 50 y con `size=0` se devuelve solo el contador y la fecha con la lista vacía.
+
+Se consultan cuotas con saldo de créditos vigentes de la sucursal autenticada, desde hoy hasta hoy más siete días inclusive en Lima. Los avisos se ordenan por fecha, crédito y cuota. Las cuotas vencidas siguen en la cartera. La consulta no habilita cobros futuros ni genera comunicaciones externas. Los avisos se recalculan al consultar y no tienen marca de leído.
+
 ## Registro de un pago
 
 `POST /api/collections/{creditCode}/installments/{number}/payments` requiere `payments:write`. Recibe `requestId` (UUID), `amount` positivo con hasta dos decimales, `method` y, según el medio, `reference` de hasta 100 caracteres. Devuelve HTTP 200 con `code`, `amount`, `balanceAfter`, `currency`, `method` y `paidAt`.

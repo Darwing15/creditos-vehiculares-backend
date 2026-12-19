@@ -117,6 +117,9 @@ public class SecurityConfig {
     /**
      * Construye la cadena HTTP y registra el filtro JWT una sola vez dentro de ella.
      *
+     * <p>El selector del Dashboard requiere lectura de un bloque y acceso multisede.
+     * Los avisos conservan el permiso y la sede de Cobranza.</p>
+     *
      * <p>Deshabilitar CSRF depende del contrato Bearer sin credenciales automaticas.
      * Cambiar ese contrato exige revisar la configuracion antes de usar cookies.</p>
      *
@@ -237,6 +240,10 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.POST, "/api/cash/sessions",
                                     "/api/cash/sessions/{id}/movements", "/api/cash/sessions/{id}/close")
                             .hasAuthority("cash:write");
+                    auth.requestMatchers(HttpMethod.GET, "/api/dashboard/branches")
+                            .access(AuthorizationManagers.allOf(
+                                    AuthorityAuthorizationManager.hasAuthority("dashboard:all-branches"),
+                                    AuthorityAuthorizationManager.hasAnyAuthority("credit-applications:read", "payments:read")));
                     auth.requestMatchers(HttpMethod.GET, "/api/dashboard")
                             .hasAnyAuthority("credit-applications:read", "payments:read");
                     auth.requestMatchers(HttpMethod.GET, "/api/dashboard/payments")
@@ -248,7 +255,7 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/reports/ARREARS",
                                     "/api/reports/ARREARS/export")
                             .hasAuthority("payments:read");
-                    auth.requestMatchers(HttpMethod.GET, "/api/collections")
+                    auth.requestMatchers(HttpMethod.GET, "/api/collections", "/api/collections/upcoming")
                             .hasAuthority("payments:read");
                     auth.requestMatchers(HttpMethod.POST,
                                     "/api/collections/{creditCode}/installments/{number}/payments")

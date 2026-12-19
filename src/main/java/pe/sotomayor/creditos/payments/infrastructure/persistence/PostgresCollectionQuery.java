@@ -9,11 +9,13 @@ import pe.sotomayor.creditos.payments.application.dto.request.CollectionBand;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionItem;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionPage;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionTotals;
-
+import pe.sotomayor.creditos.payments.application.dto.response.UpcomingPage;
 import pe.sotomayor.creditos.payments.application.query.CollectionQuery;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Proyeccion PostgreSQL de cartera, vencimientos e ingresos por moneda.
@@ -24,14 +26,17 @@ import java.time.OffsetDateTime;
 @RequiredArgsConstructor
 public class PostgresCollectionQuery implements CollectionQuery {
 
-    private static final String OPEN_INSTALLMENTS = """
+    private static final String PENDING = """
             FROM installments i
             JOIN credits c ON c.id = i.credit_id
             JOIN customers k ON k.id = c.customer_id
             WHERE c.branch_id = :branch AND c.status IN ('ACTIVE', 'IN_ARREARS')
               AND NOT c.is_deleted AND NOT i.is_deleted AND NOT k.is_deleted
-              AND i.balance > 0 AND i.due_date <= :today
+              AND i.balance > 0
             """;
+
+    private static final String OPEN_INSTALLMENTS = PENDING + " AND i.due_date <= :today ";
+    private static final String UPCOMING = PENDING + " AND i.due_date BETWEEN :today AND :through ";
 
     private static final String FILTERS = """
               AND CAST(:today AS date) - i.due_date BETWEEN :minDays AND :maxDays
@@ -41,6 +46,9 @@ public class PostgresCollectionQuery implements CollectionQuery {
 
     private final JdbcClient jdbc;
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public CollectionPage find(
             long branchId,
@@ -60,7 +68,8 @@ public class PostgresCollectionQuery implements CollectionQuery {
                 """, branchId, date, search, band)
                 .param("size", size)
                 .param("offset", (long) page * size)
-                .query(CollectionItem.class).list();
+                .query(CollectionItem.class)
+                .list();
 
         long total = filtered("SELECT count(*) " + OPEN_INSTALLMENTS + FILTERS, branchId, date, search, band)
                 .query(Long.class).single();
@@ -89,7 +98,8 @@ public class PostgresCollectionQuery implements CollectionQuery {
                 .param("today", date)
                 .param("startOfDay", startOfDay)
                 .param("nextDay", nextDay)
-                .query(CollectionTotals.class).list();
+                .query(CollectionTotals.class)
+                .list();
         return new CollectionPage(date, items, total, totals);
     }
 
@@ -105,5 +115,37 @@ public class PostgresCollectionQuery implements CollectionQuery {
                 .param("search", search)
                 .param("minDays", band.getMinimumDays())
                 .param("maxDays", band.getMaximumDays());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public UpcomingPage upcoming(
+            long branchId,
+            LocalDate today,
+            LocalDate through,
+            int page,
+            int size) {
+        var window = Map.of("branch", branchId, "today", today, "through", through);
+        long total = jdbc.sql("SELECT count(*) " + UPCOMING)
+                .params(window).query(Long.class).single();
+        long offset = (long) page * size;
+        if (size == 0 || offset >= total) {
+            return new UpcomingPage(today, List.of(), total);
+        }
+        var notices = jdbc.sql("""
+                        SELECT k.full_name AS customer_name, c.credit_number, i.installment_number,
+                               i.due_date, c.currency, i.balance
+                        """ + UPCOMING + """
+                        ORDER BY i.due_date, c.id, i.installment_number
+                        LIMIT :size OFFSET :offset
+                        """)
+                .params(window)
+                .param("size", size)
+                .param("offset", offset)
+                .query(UpcomingPage.Notice.class)
+                .list();
+        return new UpcomingPage(today, notices, total);
     }
 }

@@ -3,9 +3,7 @@ package pe.sotomayor.creditos.reports.application.service;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
-
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pe.sotomayor.creditos.reports.application.query.DashboardQuery;
@@ -24,22 +22,24 @@ class ListDashboardPaymentsServiceTest {
     private CurrentBranchProvider branches;
     @Mock
     private DashboardQuery query;
-    @InjectMocks
-    private ListDashboardPaymentsService service;
 
+    /**
+     * Conserva el desplazamiento largo y el alcance de la sucursal.
+     */
     @Test
     void shouldPaginateWithinTheBranchUsingALongOffset() {
 
         /* Arrange */
 
+        var service = new ListDashboardPaymentsService(new DashboardScope(branches, query), query);
         when(branches.getCurrentBranchId()).thenReturn(12L);
-        when(query.payments(12L, 20, 42_949_672_940L))
+        when(query.payments(List.of(12L), 20, 42_949_672_940L))
                 .thenReturn(List.of());
-        when(query.countPayments(12L)).thenReturn(24L);
+        when(query.countPayments(List.of(12L))).thenReturn(24L);
 
         /* Act */
 
-        var result = service.list(Integer.MAX_VALUE, 20);
+        var result = service.list(Integer.MAX_VALUE, 20, null);
 
         /* Assert */
 

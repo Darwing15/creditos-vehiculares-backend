@@ -15,6 +15,7 @@ import pe.sotomayor.creditos.credit.domain.model.enumeration.FinancingCurrency;
 import pe.sotomayor.creditos.payments.application.dto.request.CollectionBand;
 import pe.sotomayor.creditos.payments.application.dto.request.RegisterPaymentRequest;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionPage;
+import pe.sotomayor.creditos.payments.application.dto.response.UpcomingPage;
 import pe.sotomayor.creditos.payments.application.dto.response.PaymentResponse;
 import pe.sotomayor.creditos.payments.application.usecase.ListCollectionsUseCase;
 import pe.sotomayor.creditos.payments.application.usecase.RegisterPaymentUseCase;
@@ -116,7 +117,63 @@ class CollectionControllerTest {
 
         /* Assert */
 
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentAsString()).contains(receipt.code().toString(), "2026-11-17T16:00:00Z");
+        assertThat(response.getStatus())
+                .isEqualTo(200);
+        assertThat(response.getContentAsString())
+                .contains(receipt.code().toString(), "2026-11-17T16:00:00Z");
+    }
+
+    /**
+     * Solo el permiso de lectura de pagos habilita la campana.
+     */
+    @Test
+    @WithMockUser(authorities = {"payments:write", "dashboard:all-branches"})
+    void shouldProtectUpcomingNotices() throws Exception {
+
+        /* Arrange */
+
+        var request = get("/api/collections/upcoming");
+
+        /* Act */
+
+        var response = mvc.perform(request)
+                .andReturn().getResponse();
+
+        /* Assert */
+
+        assertThat(response.getStatus())
+                .isEqualTo(403);
+        verifyNoInteractions(collections);
+    }
+
+    /**
+     * La peticion del contador omite los detalles y limita el tamaño de la lista.
+     */
+    @Test
+    @WithMockUser(authorities = "payments:read")
+    void shouldExposeOnlyTheRequestedNoticePage() throws Exception {
+
+        /* Arrange */
+
+        when(collections.upcoming(0, 0))
+                .thenReturn(new UpcomingPage(LocalDate.of(2026, 11, 17), List.of(), 7));
+
+        /* Act */
+
+        var badge = mvc.perform(get("/api/collections/upcoming")
+                        .param("size", "0"))
+                .andReturn().getResponse();
+        var invalid = mvc.perform(get("/api/collections/upcoming")
+                        .param("size", "51"))
+                .andReturn().getResponse();
+
+        /* Assert */
+
+        assertThat(badge.getStatus())
+                .isEqualTo(200);
+        assertThat(badge.getContentAsString())
+                .contains("\"totalElements\":7", "\"items\":[]");
+        assertThat(invalid.getStatus())
+                .isEqualTo(400);
     }
 }

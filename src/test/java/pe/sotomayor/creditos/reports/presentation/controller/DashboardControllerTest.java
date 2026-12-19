@@ -50,13 +50,16 @@ class DashboardControllerTest {
     @MockitoBean
     private ListDashboardPaymentsUseCase payments;
 
+    /**
+     * Obtiene los permisos de Spring Security y usa por defecto la sede de la sesion.
+     */
     @Test
     @WithMockUser(authorities = "credit-applications:read")
     void shouldExposeOnlyCreditMetricsWhenTheActorCanReadCredit() throws Exception {
 
         /* Arrange */
 
-        when(dashboard.get(true, false))
+        when(dashboard.get(true, false, null))
                 .thenReturn(new DashboardResponse(
                         LocalDate.of(2026, 11, 30), new CreditOverview(4, 9, List.of()), null));
 
@@ -128,13 +131,16 @@ class DashboardControllerTest {
         verifyNoInteractions(payments);
     }
 
+    /**
+     * Conserva la paginacion de pagos sin un filtro de sede explicito.
+     */
     @Test
     @WithMockUser(authorities = "payments:read")
     void shouldReturnPaymentPaginationWhenTheActorCanReadPayments() throws Exception {
 
         /* Arrange */
 
-        when(payments.list(2, 10))
+        when(payments.list(2, 10, null))
                 .thenReturn(new DashboardPaymentPage(List.of(), 20));
 
         /* Act */
@@ -170,5 +176,56 @@ class DashboardControllerTest {
 
         assertThat(response.getStatus()).isEqualTo(400);
         verifyNoInteractions(payments);
+    }
+
+    /**
+     * El catalogo de sedes no esta disponible para un lector local.
+     */
+    @Test
+    @WithMockUser(authorities = {"payments:read", "security:branches:read"})
+    void shouldProtectBranchOptions() throws Exception {
+        /* Arrange */
+        var request = get("/api/dashboard/branches");
+
+        /* Act */
+        var result = mvc.perform(request).andReturn().getResponse();
+
+        /* Assert */
+        assertThat(result.getStatus()).isEqualTo(403);
+        verifyNoInteractions(dashboard);
+    }
+
+    /**
+     * La autorizacion multisede no concede por si sola lectura de datos comerciales.
+     */
+    @Test
+    @WithMockUser(authorities = "dashboard:all-branches")
+    void shouldRequireModuleReadPermission() throws Exception {
+        /* Arrange */
+        var request = get("/api/dashboard/branches");
+
+        /* Act */
+        var result = mvc.perform(request).andReturn().getResponse();
+
+        /* Assert */
+        assertThat(result.getStatus()).isEqualTo(403);
+        verifyNoInteractions(dashboard);
+    }
+
+    /**
+     * Rechaza selecciones no validas antes de consultar los indicadores.
+     */
+    @Test
+    @WithMockUser(authorities = {"payments:read", "dashboard:all-branches"})
+    void shouldRejectInvalidScope() throws Exception {
+        /* Arrange */
+        var request = get("/api/dashboard").param("branch", "-1");
+
+        /* Act */
+        var result = mvc.perform(request).andReturn().getResponse();
+
+        /* Assert */
+        assertThat(result.getStatus()).isEqualTo(400);
+        verifyNoInteractions(dashboard);
     }
 }

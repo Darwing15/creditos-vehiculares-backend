@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pe.sotomayor.creditos.payments.application.dto.request.CollectionBand;
 import pe.sotomayor.creditos.payments.application.dto.request.RegisterPaymentRequest;
 import pe.sotomayor.creditos.payments.application.dto.response.CollectionPage;
+import pe.sotomayor.creditos.payments.application.dto.response.UpcomingPage;
 import pe.sotomayor.creditos.payments.application.dto.response.PaymentResponse;
 
 import pe.sotomayor.creditos.payments.application.usecase.ListCollectionsUseCase;
@@ -27,7 +28,7 @@ import pe.sotomayor.creditos.payments.application.usecase.RegisterPaymentUseCase
 import java.util.UUID;
 
 /**
- * Expone la cartera y el registro de pagos de la sucursal autenticada.
+ * Expone la cartera, los avisos y el registro de pagos de la sucursal autenticada.
  *
  * @author DarwinG
  */
@@ -71,5 +72,19 @@ public class CollectionController {
                                     @PathVariable @Min(1) @Max(12) int number,
                                     @Valid @RequestBody RegisterPaymentRequest request) {
         return payments.register(creditCode, number, request);
+    }
+
+    /**
+     * Obtiene los avisos de la campana sin cambiar la cartera exigible.
+     *
+     * @param page pagina desde cero
+     * @param size maximo de avisos o cero para el contador
+     * @return vencimientos de la sede de la sesion
+     */
+    @GetMapping("/upcoming")
+    public UpcomingPage upcoming(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(0) @Max(50) int size) {
+        return collections.upcoming(page, size);
     }
 }

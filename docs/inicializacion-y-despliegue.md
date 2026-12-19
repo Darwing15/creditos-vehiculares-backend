@@ -144,22 +144,24 @@ La desactivación temporal de disparadores permite restaurar la relación circul
 
 ### 5. Validar antes de usar el destino
 
-Después de restaurar una base con el catálogo anterior de 19 permisos, concede `settings:read` y `settings:write` a los roles que ya tenían el catálogo completo. Ejecuta esta sentencia únicamente en el destino verificado. El conteo identifica el catálogo anterior por la clave única y el CHECK de permisos.
+Después de restaurar una base con el catálogo anterior de 19 permisos, concede `settings:read`, `settings:write` y `dashboard:all-branches` a los roles que ya tenían el catálogo completo. Ejecuta esta sentencia únicamente en el destino verificado. El conteo identifica el catálogo anterior por la clave única y el CHECK de permisos.
 
 ```sql
 WITH roles_completos AS (
     SELECT role_id FROM public.role_permissions
-    WHERE permission NOT IN ('settings:read', 'settings:write')
+    WHERE permission NOT IN ('settings:read', 'settings:write', 'dashboard:all-branches')
     GROUP BY role_id
     HAVING count(*) = 19
 )
 INSERT INTO public.role_permissions (role_id, permission)
 SELECT role_id, permission FROM roles_completos
-CROSS JOIN (VALUES ('settings:read'), ('settings:write')) AS nuevos(permission)
+CROSS JOIN (VALUES ('settings:read'), ('settings:write'), ('dashboard:all-branches')) AS nuevos(permission)
 ON CONFLICT (role_id, permission) DO NOTHING;
 ```
 
-En una copia del validador de la entrega de inicialización segura, actualiza el conteo del catálogo completo que aparece en el `SELECT count(*)` de permisos a 21. Revisa en el inventario las dos filas nuevas de configuración y las dos concesiones adicionales por rol con el catálogo anterior completo.
+Si el origen ya tenía el catálogo de 21 permisos, la V2 de una base nueva permite almacenar `dashboard:all-branches`. Al restaurar datos, verifica que los roles administrativos reciban también ese permiso para conservar el catálogo completo. La restauración de permisos anteriores no lo asigna automáticamente. Si la base ya ejecutó una versión diferente de V2, revisa el historial y planifica la transición por separado antes de desplegar.
+
+En una copia del validador de la entrega de inicialización segura, actualiza el conteo del catálogo completo que aparece en el `SELECT count(*)` de permisos a 22. Revisa en el inventario las dos filas nuevas de configuración y las tres concesiones adicionales por rol con el catálogo anterior completo.
 
 ```bash
 sudo -u postgres psql -h /var/run/postgresql -X -v ON_ERROR_STOP=1 \
